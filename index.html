@@ -4,463 +4,864 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>สมุดเงินนักศึกษา</title>
+<script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--in:#16a34a;--out:#dc2626;--bal:#2563eb;--bg:#f1f5f9;--tx:#0f172a;--mut:#64748b}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:-apple-system,"Sarabun","Noto Sans Thai",sans-serif;background:var(--bg);color:var(--tx);padding-bottom:90px}
-header{padding:calc(14px + env(safe-area-inset-top)) 16px 10px;font-size:20px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
-.wrap{padding:0 14px;max-width:640px;margin:auto}
-.card{background:#fff;border-radius:20px;box-shadow:0 1px 4px rgba(0,0,0,.08);padding:14px;margin-bottom:12px}
-.card h3{margin:0 0 10px;font-size:16px}
-.sum{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-.sum div{border-radius:16px;padding:10px 6px;text-align:center;color:#fff;font-size:12px}
-.sum b{display:block;font-size:16px;margin-top:3px}
-.s-in{background:var(--in)}.s-out{background:var(--out)}.s-bal{background:var(--bal)}
-.btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-button{font:inherit;border:0;border-radius:14px;padding:14px 8px;font-size:15px;font-weight:600;color:#fff;background:var(--bal);min-height:48px;cursor:pointer}
-button:active{opacity:.7}
-.b-in{background:var(--in)}.b-out{background:var(--out)}
-.b-g{background:#e2e8f0;color:var(--tx)}.b-sm{padding:8px 10px;min-height:36px;font-size:13px}
-.quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.quick button{flex:1;min-width:70px;background:#fee2e2;color:#991b1b}
-input,select{font:inherit;font-size:16px;padding:12px;border:1px solid #cbd5e1;border-radius:12px;width:100%;background:#fff}
-.row{display:flex;gap:8px;margin-bottom:8px;align-items:center}
-.pot{padding:10px 0;border-bottom:1px solid #f1f5f9}
-.bar{height:10px;background:#e2e8f0;border-radius:6px;overflow:hidden;margin-top:6px}
-.bar i{display:block;height:100%;border-radius:6px}
-.warn-y{color:#b45309;font-size:12px;font-weight:600}.warn-r{color:var(--out);font-size:12px;font-weight:600}
-.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #e2e8f0;padding-bottom:env(safe-area-inset-bottom)}
-.tabs button{flex:1;background:none;color:var(--mut);border-radius:0;font-size:13px}
-.tabs button.on{color:var(--bal)}
-.tx{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:14px}
-.tx small{color:var(--mut);display:block}
-.mut{color:var(--mut);font-size:13px}
-.pg{display:none}.pg.on{display:block}
-#lock{position:fixed;inset:0;background:#0f172a;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:99;padding:30px}
-#lock input{max-width:260px;text-align:center}
-dialog{border:0;border-radius:20px;width:92%;max-width:420px;padding:16px}
-dialog::backdrop{background:rgba(0,0,0,.4)}
-.in{color:var(--in)}.out{color:var(--out)}
+  *{-webkit-tap-highlight-color:transparent}
+  html,body{background:#F5F5F0;font-family:'IBM Plex Sans Thai',system-ui,sans-serif;color:#163A2B}
+  .tabular-nums{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+  .card{background:#fff;border-radius:1.5rem;box-shadow:0 4px 20px rgba(22,58,43,0.04)}
+  .press{transition:transform .15s ease,opacity .15s ease}
+  .press:active{transform:scale(.96)}
+  .tab-view{display:none;animation:fade .3s ease}
+  .tab-view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  input,select{font-family:inherit}
+  .field{width:100%;background:#F5F5F0;border-radius:1rem;padding:.8rem 1rem;outline:none;border:1.5px solid transparent;font-size:15px;color:#163A2B}
+  .field:focus{border-color:#163A2B;background:#fff}
+  .seg-btn{flex:1;padding:.6rem .25rem;border-radius:.9rem;font-size:13px;font-weight:500;color:#5b6f64;transition:all .2s}
+  .seg-btn.on{background:#163A2B;color:#fff}
+  .modal-bg{position:fixed;inset:0;background:rgba(22,58,43,.35);backdrop-filter:blur(4px);z-index:60;display:none;align-items:flex-end;justify-content:center}
+  .modal-bg.show{display:flex}
+  .sheet{background:#fff;width:100%;max-width:480px;border-radius:2rem 2rem 0 0;padding:1.5rem;max-height:90vh;overflow:auto;animation:up .3s ease}
+  @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+  .toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-80px);background:#163A2B;color:#fff;padding:.7rem 1.1rem;border-radius:999px;font-size:13px;z-index:100;transition:transform .35s ease;max-width:90vw;box-shadow:0 8px 24px rgba(22,58,43,.25)}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .switch{width:50px;height:30px;border-radius:99px;background:#d7dcd3;position:relative;transition:.25s;flex-shrink:0}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.25s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .switch.on{background:#163A2B}
+  .switch.on::after{left:23px}
+  .bar{height:8px;border-radius:99px;background:#eef0ea;overflow:hidden}
+  .bar>div{height:100%;border-radius:99px;transition:width .5s ease}
+  #lock{position:fixed;inset:0;background:#163A2B;z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;padding:24px}
+  #lock.show{display:flex}
+  .pin-dot{width:14px;height:14px;border-radius:50%;border:2px solid #DFEDC8;transition:.15s}
+  .pin-dot.f{background:#DFEDC8}
+  .key{width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.08);font-size:24px;font-weight:500}
+  ::-webkit-scrollbar{display:none}
 </style>
 </head>
-<body>
+<body class="min-h-screen pb-32">
+
+<div id="toast" class="toast"></div>
+
+<!-- Lock Screen -->
 <div id="lock">
-<div style="font-size:42px">🔒</div>
-<div>ใส่รหัส PIN เพื่อปลดล็อก</div>
-<input id="lockPin" type="password" inputmode="numeric" placeholder="PIN">
-<button onclick="unlockApp()">ปลดล็อก</button>
-<div id="lockMsg" class="warn-r"></div>
+  <div class="text-sm tracking-widest opacity-60 mb-2">STUDENT FOLIO</div>
+  <div class="text-2xl font-semibold mb-6">ใส่รหัส PIN</div>
+  <div class="flex gap-3 mb-8" id="pinDots"></div>
+  <div class="grid grid-cols-3 gap-4" id="pinPad"></div>
+  <div id="pinMsg" class="text-sm mt-6 opacity-70 h-5"></div>
 </div>
 
-<header><span>💰 สมุดเงินนักศึกษา</span><span class="mut" id="monthLbl"></span></header>
-<div class="wrap">
+<div class="max-w-md mx-auto px-5 pt-8">
 
-<section class="pg on" id="p-home">
-<div class="card">
-<div class="sum">
-<div class="s-in">เงินเข้า<b id="sIn">0</b></div>
-<div class="s-out">รายจ่าย<b id="sOut">0</b></div>
-<div class="s-bal">คงเหลือ<b id="sBal">0</b></div>
-</div>
-<div class="mut" style="margin-top:10px" id="daily"></div>
-<div class="mut" id="cmp"></div>
-</div>
+<!-- ===================== OVERVIEW ===================== -->
+<section id="view-overview" class="tab-view active">
+  <header class="flex items-start justify-between mb-5">
+    <div>
+      <div class="text-[11px] tracking-[0.2em] text-[#163A2B]/50 font-medium">STUDENT FOLIO / OVERVIEW</div>
+      <h1 class="text-[28px] font-bold leading-tight mt-1">ภาพรวมการเงิน</h1>
+    </div>
+    <button id="syncBadge" onclick="syncNow()" class="press flex items-center gap-1.5 bg-white rounded-full px-3 py-1.5 text-xs font-medium shadow-[0_4px_20px_rgba(22,58,43,0.04)] mt-1">
+      <span id="syncDot" class="w-2 h-2 rounded-full bg-gray-300"></span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+      <span id="syncText">ออฟไลน์</span>
+    </button>
+  </header>
 
-<div class="card">
-<h3>จดบันทึก</h3>
-<div class="btns">
-<button class="b-in" onclick="openAdd('mom')">👩 เงินแม่ให้</button>
-<button class="b-in" onclick="openAdd('extra')">✨ รายได้พิเศษ</button>
-<button class="b-out" onclick="openAdd('exp')">🧾 รายจ่าย</button>
-</div>
-<div class="quick" id="quick"></div>
-</div>
+  <!-- Hero -->
+  <div class="relative overflow-hidden rounded-3xl p-6 text-white" style="background:#163A2B;box-shadow:0 12px 32px rgba(22,58,43,.22)">
+    <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/[0.06]"></div>
+    <div class="absolute -right-2 top-16 w-32 h-32 rounded-full bg-white/[0.05]"></div>
+    <div class="relative">
+      <div class="text-sm text-white/70">เงินใช้ได้ตามแผน</div>
+      <div class="flex items-baseline gap-1 mt-1">
+        <span class="text-2xl text-[#DFEDC8]">฿</span>
+        <span id="heroAvail" class="text-[44px] font-bold leading-none tabular-nums">0</span>
+      </div>
+      <div class="grid grid-cols-2 gap-3 mt-5">
+        <div class="bg-white/10 rounded-2xl p-3">
+          <div class="text-[11px] text-white/60">เงินสดจริง</div>
+          <div id="heroCash" class="text-lg font-semibold tabular-nums">฿0</div>
+        </div>
+        <div class="bg-white/10 rounded-2xl p-3">
+          <div class="text-[11px] text-white/60">กันไว้</div>
+          <div id="heroReserved" class="text-lg font-semibold tabular-nums">฿0</div>
+        </div>
+      </div>
+      <div class="flex items-center justify-between mt-4 text-sm">
+        <div class="flex items-center gap-2"><span class="w-6 h-6 rounded-full bg-[#DFEDC8] text-[#163A2B] flex items-center justify-center text-xs">↓</span><span class="text-white/70">รายรับเดือนนี้</span><b id="heroIn" class="tabular-nums">฿0</b></div>
+      </div>
+      <div class="flex items-center justify-between mt-2 text-sm">
+        <div class="flex items-center gap-2"><span class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-xs">↑</span><span class="text-white/70">รายจ่ายเดือนนี้</span><b id="heroOut" class="tabular-nums">฿0</b></div>
+      </div>
+    </div>
+  </div>
 
-<div class="card"><h3>ภาพรวม</h3><canvas id="ch1" height="200"></canvas></div>
-<div class="card"><h3>รายการล่าสุด</h3><div id="list"></div></div>
+  <!-- Actions -->
+  <div class="grid grid-cols-3 gap-3 mt-4">
+    <button onclick="openEntry('income_mom')" class="press rounded-3xl py-4 flex flex-col items-center gap-1.5 font-medium text-sm" style="background:#DFEDC8;color:#163A2B">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>รับเงิน</button>
+    <button onclick="openEntry('expense')" class="press card py-4 flex flex-col items-center gap-1.5 font-medium text-sm">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>จ่ายเงิน</button>
+    <button onclick="openTransfer()" class="press card py-4 flex flex-col items-center gap-1.5 font-medium text-sm">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg>โอนระหว่างกอง</button>
+  </div>
+
+  <!-- Quick -->
+  <div class="card p-5 mt-4">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-semibold">จดไว</h2>
+      <span class="text-xs text-[#163A2B]/50">แตะเพื่อจดทันที</span>
+    </div>
+    <div class="grid grid-cols-4 gap-2">
+      <button onclick="quick('กาแฟ',60)" class="press bg-[#F5F5F0] rounded-2xl py-3 flex flex-col items-center gap-1"><span class="text-xl">☕</span><span class="text-xs font-medium">กาแฟ</span><span class="text-[11px] text-[#163A2B]/60 tabular-nums">฿60</span></button>
+      <button onclick="quick('อาหาร',70)" class="press bg-[#F5F5F0] rounded-2xl py-3 flex flex-col items-center gap-1"><span class="text-xl">🍜</span><span class="text-xs font-medium">อาหาร</span><span class="text-[11px] text-[#163A2B]/60 tabular-nums">฿70</span></button>
+      <button onclick="quick('เดินทาง',45)" class="press bg-[#F5F5F0] rounded-2xl py-3 flex flex-col items-center gap-1"><span class="text-xl">🚌</span><span class="text-xs font-medium">เดินทาง</span><span class="text-[11px] text-[#163A2B]/60 tabular-nums">฿45</span></button>
+      <button onclick="quick('',0)" class="press bg-[#F5F5F0] rounded-2xl py-3 flex flex-col items-center gap-1"><span class="text-xl">✏️</span><span class="text-xs font-medium">อื่นๆ</span><span class="text-[11px] text-[#163A2B]/60">รายการ</span></button>
+    </div>
+  </div>
+
+  <!-- Pots -->
+  <div class="card p-5 mt-4">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-semibold">กองเงิน</h2>
+      <button onclick="switchTab('pots')" class="text-xs text-[#163A2B]/60 press">จัดการ ›</button>
+    </div>
+    <div class="rounded-2xl p-4 flex items-center justify-between mb-4" style="background:#DFEDC8">
+      <div>
+        <div class="text-xs text-[#163A2B]/70">งบกินต่อวัน</div>
+        <div class="text-[11px] text-[#163A2B]/60 mt-0.5">เหลืออีก <span id="daysLeft" class="tabular-nums">0</span> วันในเดือนนี้</div>
+      </div>
+      <div class="text-2xl font-bold tabular-nums" id="dailyBudget">฿0</div>
+    </div>
+    <div id="potsOverview" class="space-y-3"></div>
+  </div>
+
+  <!-- Week -->
+  <div class="card p-5 mt-4">
+    <div class="flex items-center justify-between">
+      <h2 class="font-semibold">สัปดาห์นี้</h2>
+      <div class="text-right"><div class="text-[11px] text-[#163A2B]/50">รายจ่ายจริง จ.–อา.</div><div id="weekTotal" class="font-bold text-lg tabular-nums">฿0</div></div>
+    </div>
+    <div class="h-40 mt-3"><canvas id="weekChart"></canvas></div>
+  </div>
+
+  <!-- Goal -->
+  <div class="card p-5 mt-4">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-semibold">เป้าหมายเงินออม</h2>
+      <button onclick="openGoal()" class="text-xs text-[#163A2B]/60 press">แก้ไข ›</button>
+    </div>
+    <div class="flex items-center gap-5">
+      <div class="relative w-28 h-28 flex-shrink-0">
+        <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="#DFEDC8" stroke-width="12"/>
+          <circle id="ring" cx="60" cy="60" r="50" fill="none" stroke="#163A2B" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" style="transition:stroke-dashoffset .8s ease"/>
+        </svg>
+        <div class="absolute inset-0 flex items-center justify-center"><span id="ringPct" class="text-xl font-bold tabular-nums">0%</span></div>
+      </div>
+      <div class="flex-1">
+        <div id="goalName" class="font-medium">เงินสำรองฉุกเฉิน</div>
+        <div class="text-xs text-[#163A2B]/60 mt-1">ออมแล้ว</div>
+        <div id="goalSaved" class="text-xl font-bold tabular-nums">฿0</div>
+        <div class="text-xs text-[#163A2B]/60 mt-1">เป้าหมาย <span id="goalTarget" class="tabular-nums">฿0</span></div>
+        <button onclick="openEntry('income_extra', true)" class="press mt-3 text-xs font-medium px-3 py-1.5 rounded-full" style="background:#DFEDC8">+ เติมเงินออม</button>
+      </div>
+    </div>
+  </div>
 </section>
 
-<section class="pg" id="p-pots">
-<div class="card">
-<h3>กองเงิน</h3>
-<div id="pots"></div>
-<div class="row" style="margin-top:10px">
-<button class="b-g" style="flex:1" onclick="addPot()">＋ เพิ่มกอง</button>
-<button style="flex:1" onclick="balancePots()">⚖️ ปรับสมดุล 100%</button>
-</div>
-<div class="mut" id="potSum"></div>
-<div class="mut">กองสุดท้ายถูกกันไว้ (ลบไม่ได้) และรับส่วนต่างเมื่อปรับสมดุล</div>
-</div>
-<div class="card"><h3>การใช้จ่ายตามกอง</h3><canvas id="ch2" height="200"></canvas></div>
+<!-- ===================== ENTRY ===================== -->
+<section id="view-entry" class="tab-view">
+  <header class="mb-5">
+    <div class="text-[11px] tracking-[0.2em] text-[#163A2B]/50 font-medium">STUDENT FOLIO / LEDGER</div>
+    <h1 class="text-[28px] font-bold mt-1">จดบันทึก</h1>
+  </header>
+  <div class="card p-5">
+    <div class="flex bg-[#F5F5F0] rounded-2xl p-1 gap-1" id="typeSeg">
+      <button class="seg-btn" data-t="income_mom" onclick="setType('income_mom')">เงินแม่ให้</button>
+      <button class="seg-btn" data-t="income_extra" onclick="setType('income_extra')">รายได้พิเศษ</button>
+      <button class="seg-btn on" data-t="expense" onclick="setType('expense')">รายจ่าย</button>
+    </div>
+    <div class="mt-4 space-y-3">
+      <div>
+        <label class="text-xs text-[#163A2B]/60 ml-1">จำนวนเงิน (฿)</label>
+        <input id="fAmount" type="number" inputmode="decimal" min="0" placeholder="0" class="field tabular-nums text-2xl font-semibold mt-1">
+      </div>
+      <div>
+        <label class="text-xs text-[#163A2B]/60 ml-1">รายการ</label>
+        <input id="fNote" type="text" placeholder="เช่น ข้าวมันไก่, ค่าวิน" class="field mt-1">
+      </div>
+      <div>
+        <div class="flex items-center justify-between ml-1">
+          <label class="text-xs text-[#163A2B]/60">กองเงิน</label>
+          <button onclick="autoPick(true)" class="press text-xs font-medium px-3 py-1 rounded-full" style="background:#DFEDC8">✨ ช่วยเลือกกอง</button>
+        </div>
+        <select id="fPot" class="field mt-1"></select>
+        <div id="fPotHint" class="text-[11px] text-[#163A2B]/50 mt-1 ml-1 h-4"></div>
+      </div>
+      <div>
+        <label class="text-xs text-[#163A2B]/60 ml-1">วันที่</label>
+        <input id="fDate" type="date" class="field mt-1">
+      </div>
+      <p id="splitHint" class="text-[11px] text-[#163A2B]/50 ml-1 hidden">รายรับจะถูกแบ่งเข้ากองต่างๆ ตามสัดส่วน % ที่ตั้งไว้</p>
+      <button onclick="saveEntry()" class="press w-full py-4 rounded-2xl text-white font-semibold" style="background:#163A2B">บันทึกรายการ</button>
+    </div>
+  </div>
+
+  <div class="flex items-center justify-between mt-6 mb-2 px-1">
+    <h2 class="font-semibold">รายการล่าสุด</h2>
+    <span id="txCount" class="text-xs text-[#163A2B]/50 tabular-nums"></span>
+  </div>
+  <div id="txList" class="space-y-2"></div>
 </section>
 
-<section class="pg" id="p-more">
-<div class="card">
-<h3>ตัวช่วย AI เสริม (ไม่บังคับ)</h3>
-<input id="aiKey" type="password" placeholder="API Key (เก็บใน RAM เท่านั้น)">
-<div class="mut">คีย์หายเมื่อปิด/รีเฟรชหน้า ระบบหลักทำงานออฟไลน์ได้</div>
-</div>
+<!-- ===================== POTS ===================== -->
+<section id="view-pots" class="tab-view">
+  <header class="flex items-start justify-between mb-5">
+    <div>
+      <div class="text-[11px] tracking-[0.2em] text-[#163A2B]/50 font-medium">STUDENT FOLIO / POTS</div>
+      <h1 class="text-[28px] font-bold mt-1">กองเงิน</h1>
+    </div>
+    <button onclick="addPot()" class="press mt-2 px-4 py-2 rounded-full text-sm font-medium" style="background:#DFEDC8">+ เพิ่มกอง</button>
+  </header>
+  <div id="pctWarn" class="text-xs rounded-2xl px-4 py-2.5 mb-3 hidden" style="background:#FFF3D6;color:#7a5a12"></div>
+  <div id="potsManage" class="space-y-3"></div>
+  <button onclick="normalizePct()" class="press w-full mt-4 py-3 rounded-2xl card text-sm font-medium">ปรับ % ให้รวม 100 อัตโนมัติ</button>
+</section>
 
-<div class="card">
-<h3>Google Sheet</h3>
-<input id="sheetUrl" placeholder="Sheet API URL" style="margin-bottom:8px">
-<input id="sheetPin" type="password" placeholder="PIN" style="margin-bottom:8px">
-<div class="row">
-<button class="b-g" style="flex:1" onclick="openSheet()">📄 เปิด Sheet</button>
-<button style="flex:1" onclick="syncSheet()">☁️ ส่งข้อมูล</button>
-</div>
-<div class="mut" id="syncMsg"></div>
-</div>
+<!-- ===================== MORE ===================== -->
+<section id="view-more" class="tab-view">
+  <header class="mb-5">
+    <div class="text-[11px] tracking-[0.2em] text-[#163A2B]/50 font-medium">STUDENT FOLIO / MORE</div>
+    <h1 class="text-[28px] font-bold mt-1">เพิ่มเติม</h1>
+  </header>
 
-<div class="card">
-<h3>โหมดภาษี</h3>
-<button class="b-g" style="width:100%" onclick="toggleTax()" id="taxBtn">เปิดโหมดภาษี</button>
-<div id="taxBox" style="display:none;margin-top:10px">
-<div class="mut">ประมาณการเบื้องต้น (ภ.ง.ด.90/94) ไม่ใช่คำแนะนำทางภาษี</div>
-<div class="row" style="margin-top:8px"><select id="taxType"><option value="94">ภ.ง.ด.94 (ครึ่งปี)</option><option value="90">ภ.ง.ด.90 (ทั้งปี)</option></select></div>
-<div id="taxRes" class="mut"></div>
-</div>
-</div>
+  <div class="card p-5">
+    <div class="flex items-center justify-between gap-3">
+      <div><div class="font-medium">โหมดภาษี</div><div class="text-xs text-[#163A2B]/55 mt-0.5">ภ.ง.ด.90 / ภ.ง.ด.94 สำหรับรายได้พิเศษ</div></div>
+      <button id="taxSwitch" class="switch" onclick="toggleTax()"></button>
+    </div>
+    <div id="taxPanel" class="hidden mt-4 pt-4 border-t border-[#163A2B]/10">
+      <div class="grid grid-cols-2 gap-2 mb-3">
+        <div class="bg-[#F5F5F0] rounded-2xl p-3"><div class="text-[11px] text-[#163A2B]/60">รายได้พิเศษสะสม (ปีนี้)</div><div id="taxIncome" class="font-bold tabular-nums">฿0</div></div>
+        <div class="bg-[#F5F5F0] rounded-2xl p-3"><div class="text-[11px] text-[#163A2B]/60">หักค่าใช้จ่าย 50% (สูงสุด 100,000)</div><div id="taxNet" class="font-bold tabular-nums">฿0</div></div>
+      </div>
+      <div class="bg-[#F5F5F0] rounded-2xl p-3 mb-3"><div class="text-[11px] text-[#163A2B]/60">เงินได้สุทธิหลังลดหย่อนส่วนตัว 60,000</div><div id="taxBase" class="font-bold tabular-nums">฿0</div><div id="taxStatus" class="text-xs mt-1"></div></div>
+      <div class="flex gap-2">
+        <button onclick="taxInfo(90)" class="press flex-1 py-2.5 rounded-2xl text-sm font-medium" style="background:#DFEDC8">ภ.ง.ด.90</button>
+        <button onclick="taxInfo(94)" class="press flex-1 py-2.5 rounded-2xl text-sm font-medium" style="background:#DFEDC8">ภ.ง.ด.94</button>
+      </div>
+      <p class="text-[11px] text-[#163A2B]/45 mt-3">* เป็นการประมาณการเบื้องต้นเท่านั้น ไม่ใช่คำปรึกษาด้านภาษี</p>
+    </div>
+  </div>
 
-<div class="card">
-<h3>ระบบ</h3>
-<div class="row">
-<button class="b-g" style="flex:1" onclick="lockApp()">🔒 ล็อกแอป</button>
-<button class="b-g" style="flex:1" onclick="exportJ()">⬇️ Export</button>
-</div>
-<div class="row">
-<button class="b-g" style="flex:1" onclick="document.getElementById('imp').click()">⬆️ Import</button>
-<button class="b-out" style="flex:1" onclick="clearAll()">🗑 ล้างทั้งหมด</button>
-</div>
-<input type="file" id="imp" accept=".json" style="display:none" onchange="importJ(event)">
-</div>
+  <div class="card mt-4 divide-y divide-[#163A2B]/5">
+    <button onclick="openSheet()" class="press w-full flex items-center justify-between p-5 text-left"><div><div class="font-medium">เชื่อมต่อ Google Sheet</div><div id="sheetStatus" class="text-xs text-[#163A2B]/55 mt-0.5">ยังไม่ได้ตั้งค่า</div></div><span class="text-[#163A2B]/40">›</span></button>
+    <button onclick="openSetPin()" class="press w-full flex items-center justify-between p-5 text-left"><div><div class="font-medium">ล็อกแอป</div><div id="pinStatus" class="text-xs text-[#163A2B]/55 mt-0.5">ตั้ง PIN 4 หลัก (เก็บในหน่วยความจำเท่านั้น)</div></div><span class="text-[#163A2B]/40">›</span></button>
+    <button onclick="exportJSON()" class="press w-full flex items-center justify-between p-5 text-left"><div><div class="font-medium">Export JSON</div><div class="text-xs text-[#163A2B]/55 mt-0.5">ดาวน์โหลดข้อมูลทั้งหมด</div></div><span class="text-[#163A2B]/40">›</span></button>
+    <button onclick="document.getElementById('importFile').click()" class="press w-full flex items-center justify-between p-5 text-left"><div><div class="font-medium">Import JSON</div><div class="text-xs text-[#163A2B]/55 mt-0.5">นำเข้าจากไฟล์สำรอง</div></div><span class="text-[#163A2B]/40">›</span></button>
+    <input id="importFile" type="file" accept="application/json" class="hidden" onchange="importJSON(event)">
+    <button onclick="clearAll()" class="press w-full flex items-center justify-between p-5 text-left"><div><div class="font-medium text-red-700">ล้างข้อมูลทั้งหมด</div><div class="text-xs text-[#163A2B]/55 mt-0.5">ลบรายการและรีเซ็ตกองเงิน</div></div><span class="text-[#163A2B]/40">›</span></button>
+  </div>
+  <p class="text-center text-[11px] text-[#163A2B]/40 mt-6">ข้อมูลอยู่ใน RAM เท่านั้น — รีเฟรชหน้าแล้วข้อมูลจะหาย<br>แนะนำให้ Export หรือซิงก์ Sheet เป็นประจำ</p>
 </section>
 </div>
 
-<div class="tabs">
-<button class="on" onclick="tab('home',this)">🏠 หน้าหลัก</button>
-<button onclick="tab('pots',this)">🪣 กองเงิน</button>
-<button onclick="tab('more',this)">⚙️ เพิ่มเติม</button>
-</div>
+<!-- Bottom Nav -->
+<nav class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 backdrop-blur-md bg-white/85 rounded-full px-2 py-2 flex gap-1 border border-white/60" style="box-shadow:0 10px 30px rgba(22,58,43,.14);width:min(92vw,400px)">
+  <button class="nav-btn press flex-1 flex flex-col items-center py-1.5 rounded-full" data-tab="overview" onclick="switchTab('overview')">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg><span class="text-[11px] mt-0.5">ภาพรวม</span></button>
+  <button class="nav-btn press flex-1 flex flex-col items-center py-1.5 rounded-full" data-tab="entry" onclick="switchTab('entry')">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span class="text-[11px] mt-0.5">จดบันทึก</span></button>
+  <button class="nav-btn press flex-1 flex flex-col items-center py-1.5 rounded-full" data-tab="pots" onclick="switchTab('pots')">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 6.4"/></svg><span class="text-[11px] mt-0.5">กองเงิน</span></button>
+  <button class="nav-btn press flex-1 flex flex-col items-center py-1.5 rounded-full" data-tab="more" onclick="switchTab('more')">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span class="text-[11px] mt-0.5">เพิ่มเติม</span></button>
+</nav>
 
-<dialog id="dlg">
-<h3 id="dTitle" style="margin-top:0"></h3>
-<div class="row"><input id="dAmt" type="number" inputmode="decimal" placeholder="จำนวนเงิน (บาท)"></div>
-<div class="row"><input id="dNote" placeholder="รายละเอียด เช่น ข้าวมันไก่"></div>
-<div class="row"><input id="dDate" type="date"></div>
-<div class="row" id="dPotRow">
-<select id="dPot"></select>
-<button class="b-g b-sm" onclick="suggest()" style="white-space:nowrap">🪄 ช่วยเลือกกอง</button>
+<!-- Modal: Generic -->
+<div id="modal" class="modal-bg" onclick="if(event.target===this)closeModal()">
+  <div class="sheet" id="modalBody"></div>
 </div>
-<div class="mut" id="dHint"></div>
-<div class="row" style="margin-top:10px">
-<button class="b-g" style="flex:1" onclick="dlg.close()">ยกเลิก</button>
-<button style="flex:1" onclick="saveTx()">บันทึก</button>
-</div>
-</dialog>
 
 <script>
+/* ============ Config ============ */
 const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbzZiqFNPr7ofx3eJ6SzH95-LUMPaxci0QfesM8lJW0ygCWSHbo5YxXiebYxy_ZuWOcG/exec";
-const $=id=>document.getElementById(id);
-const dlg=$("dlg");
-const COLORS=["#2563eb","#16a34a","#f59e0b","#db2777","#7c3aed","#0891b2","#ea580c"];
-const KW={
- food:["ข้าว","กิน","อาหาร","น้ำ","กาแฟ","ชา","ขนม","หมูกระทะ","ก๋วยเตี๋ยว","ส้มตำ","ร้านอาหาร","เครื่องดื่ม","ชาไข่มุก","นม"],
- travel:["รถ","เดินทาง","bts","mrt","มอไซค์","วิน","แท็กซี่","grab","น้ำมัน","ค่ารถ","เรือ","ตั๋ว"],
- study:["ชีต","หนังสือ","เรียน","ปริ้น","ถ่ายเอกสาร","ค่าเทอม","สมุด","ปากกา","คอร์ส","รายงาน"],
- fun:["หนัง","เกม","เที่ยว","ปาร์ตี้","เสื้อ","ช้อป","ดูหนัง","คอนเสิร์ต","netflix"]
+const COLORS = ['#163A2B','#6FA86B','#C9A227','#D9825B','#5B8DB8','#9B7BB8','#B85B7A','#4FA89A'];
+
+/* ============ State (RAM only) ============ */
+const todayStr = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const uid = () => Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-3);
+const defaultPots = () => [
+  {id:uid(), name:'ค่ากิน', pct:40, color:'#163A2B', budget:0},
+  {id:uid(), name:'ค่าเดินทาง', pct:15, color:'#5B8DB8', budget:0},
+  {id:uid(), name:'เรียน/ของใช้', pct:20, color:'#C9A227', budget:0},
+  {id:uid(), name:'สนุก/สังสรรค์', pct:10, color:'#D9825B', budget:0},
+  {id:uid(), name:'เงินออม', pct:15, color:'#6FA86B', budget:0}
+];
+let state = {
+  pots: defaultPots(),
+  tx: [],            // {id,type,amount,note,potId,date,split?}
+  transfers: [],     // {id,from,to,amount,date}
+  goal: {name:'เงินสำรองฉุกเฉิน', target:10000, potId:null},
+  taxMode:false,
+  learn: {}          // token -> {potId:count}
 };
-const KWPOT={food:"อาหาร",travel:"เดินทาง",study:"เรียน",fun:"สนุก/อื่นๆ"};
-let S=freshState();
-let ctx={type:"exp"},ch1=null,ch2=null,taxOn=false;
-function freshState(){return{
- pots:[
-  {id:1,name:"อาหาร",color:"#f59e0b",pct:40},
-  {id:2,name:"เดินทาง",color:"#2563eb",pct:20},
-  {id:3,name:"เรียน",color:"#7c3aed",pct:20},
-  {id:4,name:"สนุก/อื่นๆ",color:"#db2777",pct:20}],
- tx:[],nid:5,tid:1,pin:""};}
-const fmt=n=>Number(n||0).toLocaleString("th-TH",{maximumFractionDigits:2});
-const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
-const mkey=d=>d.slice(0,7);
-const curM=()=>today().slice(0,7);
-const prevM=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const potById=id=>S.pots.find(p=>p.id==id);
-const TL={mom:"เงินแม่ให้",extra:"รายได้พิเศษ",exp:"รายจ่าย"};
+state.goal.potId = state.pots[4].id;
+let sheetUrl = DEFAULT_SHEET_URL;
+let sheetPin = '';
+let appPin = '';
+let entryType = 'expense';
+let chart = null;
+let activeTab = 'overview';
+let warned = {};
+let syncing = false;
+let lastSync = null;
 
-function tab(n,b){
- document.querySelectorAll(".pg").forEach(e=>e.classList.remove("on"));
- $("p-"+n).classList.add("on");
- document.querySelectorAll(".tabs button").forEach(e=>e.classList.remove("on"));
- b.classList.add("on");
- render();
-}
-function totals(m){
- let i=0,o=0;
- S.tx.forEach(t=>{if(mkey(t.date)!==m)return;if(t.type==="exp")o+=t.amt;else i+=t.amt});
- return{i,o};
-}
-function allBal(){let b=0;S.tx.forEach(t=>b+=t.type==="exp"?-t.amt:t.amt);return b}
+/* ============ Helpers ============ */
+const $ = id => document.getElementById(id);
+const fmt = n => '฿' + Math.round(n).toLocaleString('th-TH');
+const fmtN = n => Math.round(n).toLocaleString('th-TH');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2600); }
+const monthKey = d => d.slice(0,7);
+const curMonth = () => todayStr().slice(0,7);
+const isIncome = t => t.type==='income_mom' || t.type==='income_extra';
+const typeLabel = t => ({income_mom:'เงินแม่ให้',income_extra:'รายได้พิเศษ',expense:'รายจ่าย'})[t];
+const potById = id => state.pots.find(p=>p.id===id);
 
-function render(){
- const m=curM(),c=totals(m),p=totals(prevM());
- $("monthLbl").textContent=new Date().toLocaleDateString("th-TH",{month:"long",year:"numeric"});
- $("sIn").textContent=fmt(c.i);$("sOut").textContent=fmt(c.o);
- const bal=allBal();$("sBal").textContent=fmt(bal);
- const d=new Date(),left=new Date(d.getFullYear(),d.getMonth()+1,0).getDate()-d.getDate()+1;
- $("daily").textContent="📅 งบเฉลี่ยต่อวัน (เหลือ "+left+" วัน): "+fmt(Math.max(0,bal)/left)+" บาท";
- const df=c.o-p.o;
- $("cmp").textContent="เทียบเดือนก่อน: จ่าย "+(df>=0?"เพิ่ม ":"ลด ")+fmt(Math.abs(df))+" | รับ "+(c.i-p.i>=0?"เพิ่ม ":"ลด ")+fmt(Math.abs(c.i-p.i));
- renderQuick();renderList();renderPots();renderCharts();renderTax();
+/* ============ Calculations ============ */
+function potBalance(p){
+  let bal = 0;
+  state.tx.forEach(t=>{
+    if(isIncome(t)){
+      if(t.potId) { if(t.potId===p.id) bal += t.amount; }
+      else bal += t.amount * (p.pct/100);
+    } else if(t.potId===p.id) bal -= t.amount;
+  });
+  state.transfers.forEach(tr=>{ if(tr.from===p.id) bal -= tr.amount; if(tr.to===p.id) bal += tr.amount; });
+  return bal;
 }
-function renderQuick(){
- const q=[["🍚 ข้าว",50,"ข้าว"],["🚌 รถ",20,"ค่ารถ"],["☕ กาแฟ",60,"กาแฟ"],["📄 ชีต",40,"ชีต"]];
- $("quick").innerHTML=q.map((x,i)=>`<button onclick="quickAdd(${i})">${x[0]}</button>`).join("");
- window._q=q;
+function potIncomeTotal(p){
+  let s = 0;
+  state.tx.forEach(t=>{ if(isIncome(t)){ if(t.potId){ if(t.potId===p.id) s+=t.amount; } else s += t.amount*(p.pct/100);} });
+  state.transfers.forEach(tr=>{ if(tr.to===p.id) s+=tr.amount; });
+  return s;
 }
-function quickAdd(i){
- const q=window._q[i];
- openAdd("exp");
- $("dNote").value=q[2];$("dAmt").value=q[1];
- suggest();$("dAmt").focus();$("dAmt").select();
+function potSpent(p){ return state.tx.filter(t=>t.type==='expense'&&t.potId===p.id).reduce((a,b)=>a+b.amount,0) + state.transfers.filter(tr=>tr.from===p.id).reduce((a,b)=>a+b.amount,0); }
+function totals(){
+  const m = curMonth();
+  let inc=0, out=0, cash=0;
+  state.tx.forEach(t=>{
+    if(isIncome(t)) cash+=t.amount; else cash-=t.amount;
+    if(monthKey(t.date)===m){ if(isIncome(t)) inc+=t.amount; else out+=t.amount; }
+  });
+  const saving = state.pots.find(p=>p.id===state.goal.potId);
+  const reserved = saving ? Math.max(0, potBalance(saving)) : 0;
+  const eatPots = state.pots.filter(p=>p.id!==state.goal.potId);
+  const avail = eatPots.reduce((a,p)=>a+Math.max(0,potBalance(p)),0);
+  return {inc,out,cash,reserved,avail,eatPots};
 }
-function renderList(){
- const l=[...S.tx].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).slice(0,15);
- $("list").innerHTML=l.length?l.map(t=>{
-  const p=potById(t.pot);
-  return `<div class="tx"><div>${esc(t.note||TL[t.type])}<small>${t.date} · ${t.type==="exp"?(p?esc(p.name):"-"):TL[t.type]}</small></div>
-  <div style="text-align:right"><b class="${t.type==="exp"?"out":"in"}">${t.type==="exp"?"-":"+"}${fmt(t.amt)}</b><br><button class="b-g b-sm" onclick="delTx(${t.id})">ลบ</button></div></div>`}).join(""):'<div class="mut">ยังไม่มีรายการ เริ่มจดได้เลย</div>';
+function daysLeftInMonth(){
+  const d = new Date(); const last = new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
+  return last - d.getDate() + 1;
 }
-function delTx(id){if(confirm("ลบรายการนี้?")){S.tx=S.tx.filter(t=>t.id!==id);render()}}
-
-function potUsage(p){
- const m=curM();
- let income=0,used=0;
- S.tx.forEach(t=>{if(mkey(t.date)!==m)return;if(t.type!=="exp")income+=t.amt;else if(t.pot==p.id)used+=t.amt});
- const budget=income*p.pct/100;
- return{budget,used,ratio:budget>0?used/budget:(used>0?1.01:0)};
-}
-function renderPots(){
- const last=S.pots[S.pots.length-1].id;
- $("pots").innerHTML=S.pots.map(p=>{
-  const u=potUsage(p),r=u.ratio;
-  const w=r>=1?'<div class="warn-r">🔴 ใช้ครบ/เกินงบกองนี้แล้ว</div>':r>=.8?'<div class="warn-y">🟡 ใช้ถึง 80% แล้ว</div>':'';
-  return `<div class="pot">
-  <div class="row" style="margin:0">
-  <input type="color" value="${p.color}" style="width:46px;padding:2px;height:44px" onchange="editPot(${p.id},'color',this.value)">
-  <input value="${esc(p.name)}" onchange="editPot(${p.id},'name',this.value)">
-  <input type="number" value="${p.pct}" min="0" max="100" style="width:80px" onchange="editPot(${p.id},'pct',this.value)">
-  ${p.id===last?'<span title="กันไว้">🛡️</span>':`<button class="b-out b-sm" onclick="delPot(${p.id})">ลบ</button>`}
-  </div>
-  <div class="mut">ใช้ ${fmt(u.used)} / งบ ${fmt(u.budget)} (${Math.round(r*100)}%)</div>
-  <div class="bar"><i style="width:${Math.min(100,r*100)}%;background:${r>=1?"#dc2626":r>=.8?"#f59e0b":p.color}"></i></div>${w}</div>`}).join("");
- const sum=S.pots.reduce((a,p)=>a+p.pct,0);
- $("potSum").innerHTML="รวม: <b class='"+(sum===100?"in":"out")+"'>"+sum+"%</b>";
-}
-function editPot(id,k,v){
- const p=potById(id);
- if(k==="pct")v=Math.max(0,Math.min(100,parseFloat(v)||0));
- if(k==="name"&&!v.trim())v=p.name;
- p[k]=v;render();
-}
-function addPot(){
- const n=prompt("ชื่อกองใหม่");if(!n||!n.trim())return;
- const idx=S.pots.length-1;
- S.pots.splice(idx,0,{id:S.nid++,name:n.trim(),color:COLORS[S.pots.length%COLORS.length],pct:0});
- render();
-}
-function delPot(id){
- if(S.pots.length<=1)return;
- if(id===S.pots[S.pots.length-1].id)return alert("กองสุดท้ายถูกกันไว้");
- if(!confirm("ลบกองนี้? รายการเดิมจะย้ายไปกองสุดท้าย"))return;
- const last=S.pots[S.pots.length-1].id;
- S.tx.forEach(t=>{if(t.pot==id)t.pot=last});
- S.pots=S.pots.filter(p=>p.id!==id);render();
-}
-function balancePots(){
- const last=S.pots[S.pots.length-1];
- const others=S.pots.slice(0,-1).reduce((a,p)=>a+p.pct,0);
- if(others<=100){last.pct=100-others}
- else{
-  const f=100/others;let acc=0;
-  S.pots.slice(0,-1).forEach(p=>{p.pct=Math.floor(p.pct*f);acc+=p.pct});
-  last.pct=100-acc;
- }
- render();
-}
-
-function openAdd(type){
- ctx.type=type;
- $("dTitle").textContent="เพิ่ม"+TL[type];
- $("dAmt").value="";$("dNote").value="";$("dDate").value=today();$("dHint").textContent="";
- $("dPotRow").style.display=type==="exp"?"flex":"none";
- $("dPot").innerHTML=S.pots.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
- dlg.showModal();
-}
-function learn(note){
- const w=note.trim().toLowerCase();if(!w)return null;
- const cnt={};
- S.tx.forEach(t=>{
-  if(t.type!=="exp"||!t.note)return;
-  const n=t.note.toLowerCase();
-  if(n===w||n.includes(w)||w.includes(n))cnt[t.pot]=(cnt[t.pot]||0)+1;
- });
- let best=null,mx=0;
- for(const k in cnt)if(cnt[k]>mx){mx=cnt[k];best=k}
- return best&&potById(best)?{id:+best,n:mx}:null;
-}
-function keyword(note){
- const w=note.toLowerCase();
- for(const g in KW){
-  if(KW[g].some(k=>w.includes(k))){
-   const nm=KWPOT[g];
-   const p=S.pots.find(p=>p.name===nm)||S.pots.find(p=>p.name.includes(nm.slice(0,3)));
-   if(p)return p.id;
+function weekData(){
+  const now = new Date(); const dow = (now.getDay()+6)%7;
+  const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate()-dow);
+  const arr = [0,0,0,0,0,0,0];
+  for(let i=0;i<7;i++){
+    const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate()+i);
+    const s = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    arr[i] = state.tx.filter(t=>t.type==='expense'&&t.date===s).reduce((a,b)=>a+b.amount,0);
   }
- }
- return null;
-}
-async function suggest(){
- const note=$("dNote").value;
- if(!note.trim()){$("dHint").textContent="พิมพ์รายละเอียดก่อน";return}
- const l=learn(note);
- if(l){$("dPot").value=l.id;$("dHint").textContent="🧠 เรียนรู้จากประวัติ ("+l.n+" ครั้ง)";return}
- const k=keyword(note);
- if(k){$("dPot").value=k;$("dHint").textContent="🔎 จับคีย์เวิร์ด";return}
- const key=$("aiKey").value.trim();
- if(key){
-  $("dHint").textContent="⏳ ถาม AI...";
-  try{
-   const names=S.pots.map(p=>p.name).join(", ");
-   const r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",
-    headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
-    body:JSON.stringify({model:"gpt-4o-mini",messages:[{role:"user",content:`เลือกกองเดียวจาก [${names}] สำหรับรายจ่าย "${note}" ตอบเฉพาะชื่อกอง`}]})});
-   const j=await r.json();
-   const a=(j.choices?.[0]?.message?.content||"").trim();
-   const p=S.pots.find(p=>a.includes(p.name));
-   if(p){$("dPot").value=p.id;$("dHint").textContent="🤖 AI เลือก: "+p.name;return}
-  }catch(e){}
- }
- $("dPot").value=S.pots[S.pots.length-1].id;
- $("dHint").textContent="ไม่พบคำที่รู้จัก ใช้กองสุดท้าย (เลือกเองได้)";
-}
-function saveTx(){
- const amt=parseFloat($("dAmt").value);
- if(!(amt>0))return alert("กรอกจำนวนเงิน");
- const t={id:S.tid++,type:ctx.type,amt,note:$("dNote").value.trim(),date:$("dDate").value||today(),pot:ctx.type==="exp"?+$("dPot").value:null};
- S.tx.push(t);dlg.close();render();
- if(t.type==="exp"){
-  const p=potById(t.pot);
-  if(p){const r=potUsage(p).ratio;
-   if(r>=1)setTimeout(()=>alert("🔴 กอง "+p.name+" ใช้ครบ/เกินงบแล้ว"),50);
-   else if(r>=.8)setTimeout(()=>alert("🟡 กอง "+p.name+" ใช้ถึง 80% แล้ว"),50);}
- }
+  return {arr, todayIdx:dow};
 }
 
-function renderCharts(){
- if(typeof Chart==="undefined")return;
- const c=totals(curM()),p=totals(prevM());
- if(ch1)ch1.destroy();
- ch1=new Chart($("ch1"),{type:"bar",data:{labels:["เงินเข้า","รายจ่าย"],datasets:[
-  {label:"เดือนก่อน",data:[p.i,p.o],backgroundColor:"#cbd5e1",borderRadius:8},
-  {label:"เดือนนี้",data:[c.i,c.o],backgroundColor:["#16a34a","#dc2626"],borderRadius:8}]},
-  options:{plugins:{legend:{position:"bottom"}},animation:false}});
- const m=curM();
- const data=S.pots.map(pt=>S.tx.filter(t=>t.type==="exp"&&t.pot==pt.id&&mkey(t.date)===m).reduce((a,t)=>a+t.amt,0));
- if(ch2)ch2.destroy();
- ch2=new Chart($("ch2"),{type:"doughnut",data:{labels:S.pots.map(p=>p.name),datasets:[{data,backgroundColor:S.pots.map(p=>p.color)}]},
-  options:{plugins:{legend:{position:"bottom"}},animation:false}});
+/* ============ Render ============ */
+function renderAll(){
+  renderHero(); renderPotsOverview(); renderWeek(); renderGoal();
+  renderEntryForm(); renderTxList(); renderPotsManage(); renderTax(); renderSettings();
 }
-
-function toggleTax(){
- taxOn=!taxOn;
- $("taxBox").style.display=taxOn?"block":"none";
- $("taxBtn").textContent=taxOn?"ปิดโหมดภาษี":"เปิดโหมดภาษี";
- renderTax();
+function renderHero(){
+  const t = totals();
+  $('heroAvail').textContent = fmtN(t.avail);
+  $('heroCash').textContent = fmt(t.cash);
+  $('heroReserved').textContent = fmt(t.reserved);
+  $('heroIn').textContent = fmt(t.inc);
+  $('heroOut').textContent = fmt(t.out);
+}
+function renderPotsOverview(){
+  const dl = daysLeftInMonth();
+  const t = totals();
+  const foodPot = state.pots.find(p=>/กิน|อาหาร/.test(p.name)) || t.eatPots[0];
+  const base = foodPot ? Math.max(0,potBalance(foodPot)) : 0;
+  $('daysLeft').textContent = dl;
+  $('dailyBudget').textContent = fmt(base/dl);
+  $('potsOverview').innerHTML = state.pots.map(p=>{
+    const inc = potIncomeTotal(p), sp = potSpent(p);
+    const used = inc>0 ? Math.min(100, sp/inc*100) : 0;
+    const warn = used>=80;
+    return `<div>
+      <div class="flex items-center justify-between text-sm mb-1.5">
+        <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${p.color}"></span><span class="font-medium">${esc(p.name)}</span>${warn?'<span class="text-[10px] px-1.5 py-0.5 rounded-full" style="background:#FFF3D6;color:#7a5a12">ใกล้หมด</span>':''}</div>
+        <span class="tabular-nums font-semibold">${fmt(potBalance(p))}</span>
+      </div>
+      <div class="bar"><div style="width:${used}%;background:${warn?'#D9825B':p.color}"></div></div>
+    </div>`;
+  }).join('');
+}
+function renderWeek(){
+  const {arr,todayIdx} = weekData();
+  $('weekTotal').textContent = fmt(arr.reduce((a,b)=>a+b,0));
+  const labels = ['จ.','อ.','พ.','พฤ.','ศ.','ส.','อา.'];
+  const colors = arr.map((_,i)=> i===todayIdx ? '#163A2B' : '#DFEDC8');
+  if(chart){ chart.data.datasets[0].data = arr; chart.data.datasets[0].backgroundColor = colors; chart.update(); return; }
+  chart = new Chart($('weekChart'), {
+    type:'bar',
+    data:{labels, datasets:[{data:arr, backgroundColor:colors, borderRadius:10, borderSkipped:false, maxBarThickness:28}]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{backgroundColor:'#163A2B', padding:10, cornerRadius:12, displayColors:false, bodyFont:{family:'IBM Plex Sans Thai'}, callbacks:{label:c=>'฿'+Math.round(c.parsed.y).toLocaleString('th-TH')}}},
+      scales:{
+        x:{grid:{display:false}, border:{display:false}, ticks:{color:'#163A2B99', font:{family:'IBM Plex Sans Thai', size:11}}},
+        y:{display:false, beginAtZero:true}
+      }
+    }
+  });
+}
+function renderGoal(){
+  const g = state.goal;
+  const p = potById(g.potId);
+  const saved = p ? Math.max(0, potBalance(p)) : 0;
+  const pct = g.target>0 ? Math.min(100, saved/g.target*100) : 0;
+  $('goalName').textContent = g.name;
+  $('goalSaved').textContent = fmt(saved);
+  $('goalTarget').textContent = fmt(g.target);
+  $('ringPct').textContent = Math.round(pct)+'%';
+  $('ring').style.strokeDashoffset = 314.16 * (1 - pct/100);
+}
+function renderEntryForm(){
+  const sel = $('fPot'); const cur = sel.value;
+  const isInc = entryType !== 'expense';
+  let opts = '';
+  if(isInc) opts += `<option value="">แบ่งตามสัดส่วนอัตโนมัติ</option>`;
+  opts += state.pots.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  sel.innerHTML = opts;
+  if(cur && [...sel.options].some(o=>o.value===cur)) sel.value = cur;
+  else sel.value = isInc ? '' : (state.pots[0]?.id||'');
+  $('splitHint').classList.toggle('hidden', !(isInc && sel.value===''));
+  document.querySelectorAll('#typeSeg .seg-btn').forEach(b=>b.classList.toggle('on', b.dataset.t===entryType));
+  if(!$('fDate').value) $('fDate').value = todayStr();
+}
+function renderTxList(){
+  const list = [...state.tx].sort((a,b)=> b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0,30);
+  $('txCount').textContent = state.tx.length + ' รายการ';
+  if(!list.length){ $('txList').innerHTML = `<div class="card p-8 text-center text-sm text-[#163A2B]/50">ยังไม่มีรายการ<br>เริ่มจดรายการแรกได้เลย 🌱</div>`; return; }
+  $('txList').innerHTML = list.map(t=>{
+    const inc = isIncome(t); const p = potById(t.potId);
+    return `<div class="card px-4 py-3 flex items-center gap-3">
+      <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-lg flex-shrink-0" style="background:${inc?'#DFEDC8':'#F5F5F0'}">${inc?'↓':'↑'}</div>
+      <div class="flex-1 min-w-0">
+        <div class="font-medium text-sm truncate">${esc(t.note||typeLabel(t.type))}</div>
+        <div class="text-[11px] text-[#163A2B]/50 truncate">${esc(typeLabel(t.type))} · ${p?esc(p.name):'แบ่งตามสัดส่วน'} · ${esc(t.date)}</div>
+      </div>
+      <div class="text-right">
+        <div class="font-semibold tabular-nums ${inc?'text-[#3f7a3a]':''}">${inc?'+':'-'}${fmt(t.amount)}</div>
+        <button onclick="delTx('${t.id}')" class="text-[11px] text-[#163A2B]/40">ลบ</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function renderPotsManage(){
+  const sum = state.pots.reduce((a,p)=>a+Number(p.pct||0),0);
+  const w = $('pctWarn');
+  if(sum!==100){ w.classList.remove('hidden'); w.textContent = `สัดส่วนรวมตอนนี้ ${sum}% — ควรรวมให้ได้ 100%`; } else w.classList.add('hidden');
+  $('potsManage').innerHTML = state.pots.map(p=>{
+    const inc = potIncomeTotal(p), sp = potSpent(p);
+    const used = inc>0 ? Math.min(100, sp/inc*100) : 0;
+    return `<div class="card p-4">
+      <div class="flex items-center gap-3">
+        <label class="relative w-10 h-10 rounded-2xl flex-shrink-0 overflow-hidden cursor-pointer" style="background:${p.color}">
+          <input type="color" value="${p.color}" onchange="editPot('${p.id}','color',this.value)" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer">
+        </label>
+        <input value="${esc(p.name)}" onchange="editPot('${p.id}','name',this.value)" class="flex-1 min-w-0 font-semibold bg-transparent outline-none border-b border-transparent focus:border-[#163A2B]/30 py-1">
+        <div class="flex items-center bg-[#F5F5F0] rounded-xl px-2">
+          <input type="number" min="0" max="100" value="${p.pct}" onchange="editPot('${p.id}','pct',this.value)" class="w-12 bg-transparent text-right py-1.5 outline-none tabular-nums font-semibold">
+          <span class="text-sm text-[#163A2B]/60 pl-0.5">%</span>
+        </div>
+        <button onclick="delPot('${p.id}')" class="press w-8 h-8 rounded-full text-[#163A2B]/40 hover:bg-[#F5F5F0]">✕</button>
+      </div>
+      <div class="flex justify-between text-xs text-[#163A2B]/60 mt-3"><span>คงเหลือ <b class="tabular-nums text-[#163A2B]">${fmt(potBalance(p))}</b></span><span class="tabular-nums">ใช้ไป ${Math.round(used)}%</span></div>
+      <div class="bar mt-1.5"><div style="width:${used}%;background:${used>=80?'#D9825B':p.color}"></div></div>
+    </div>`;
+  }).join('');
 }
 function renderTax(){
- if(!taxOn)return;
- const y=new Date().getFullYear(),half=$("taxType").value==="94";
- let inc=0;
- S.tx.forEach(t=>{
-  if(t.type!=="extra")return;
-  const d=new Date(t.date);
-  if(d.getFullYear()!==y)return;
-  if(half&&d.getMonth()>5)return;
-  inc+=t.amt;
- });
- const ded=Math.min(inc*0.5,100000)+60000;
- const net=Math.max(0,inc-ded);
- let tax=0,rem=net;
- [[150000,0],[150000,.05],[250000,.1],[250000,.15],[250000,.2],[1e12,.25]].forEach(([w,r])=>{const a=Math.min(rem,w);tax+=a*r;rem-=a});
- $("taxRes").innerHTML=`รายได้พิเศษ (${half?"ม.ค.-มิ.ย.":"ทั้งปี"} ${y+543}): <b>${fmt(inc)}</b><br>หักค่าใช้จ่ายเหมา+ลดหย่อนส่วนตัว (ประมาณ): ${fmt(ded)}<br>เงินได้สุทธิ: ${fmt(net)}<br>ภาษีประมาณ: <b>${fmt(tax)}</b> บาท${half?" (ครึ่งปี คิดแบบเทียบบัญญัติ)":""}`;
+  $('taxSwitch').classList.toggle('on', state.taxMode);
+  $('taxPanel').classList.toggle('hidden', !state.taxMode);
+  const y = new Date().getFullYear().toString();
+  const inc = state.tx.filter(t=>t.type==='income_extra'&&t.date.startsWith(y)).reduce((a,b)=>a+b.amount,0);
+  const net = inc - Math.min(inc*0.5, 100000);
+  const base = Math.max(0, net - 60000);
+  $('taxIncome').textContent = fmt(inc);
+  $('taxNet').textContent = fmt(net);
+  $('taxBase').textContent = fmt(base);
+  $('taxStatus').innerHTML = base<=150000 ? '<span class="text-[#3f7a3a]">✓ อยู่ในเกณฑ์ได้รับยกเว้นภาษี (ประมาณการ)</span>' : '<span class="text-[#b25b2f]">เกินเกณฑ์ยกเว้น ควรตรวจสอบการยื่นภาษี</span>';
 }
-$("taxType").addEventListener("change",renderTax);
+function renderSettings(){
+  const ok = sheetUrl && sheetUrl.startsWith('http');
+  $('sheetStatus').textContent = ok ? 'เชื่อมต่อแล้ว' + (lastSync?' · ซิงก์ล่าสุด '+lastSync:'') : 'ยังไม่ได้ตั้งค่า';
+  $('pinStatus').textContent = appPin ? 'เปิดใช้งานแล้ว · แตะเพื่อล็อก/เปลี่ยน PIN' : 'ตั้ง PIN 4 หลัก (เก็บในหน่วยความจำเท่านั้น)';
+  $('syncDot').style.background = ok ? '#6FA86B' : '#cfd4cb';
+  $('syncText').textContent = syncing ? 'กำลังซิงก์…' : ok ? 'ซิงก์แล้ว' : 'ออฟไลน์';
+}
 
-function getUrl(){return $("sheetUrl").value.trim()||DEFAULT_SHEET_URL}
-function unlock(url){
- if(!url||!url.startsWith("http"))return true;
- return false;
+/* ============ Navigation ============ */
+function switchTab(t){
+  activeTab = t;
+  document.querySelectorAll('.tab-view').forEach(v=>v.classList.remove('active'));
+  $('view-'+t).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    const on = b.dataset.tab===t;
+    b.style.background = on ? '#163A2B' : 'transparent';
+    b.style.color = on ? '#fff' : '#163A2B99';
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(t==='overview' && chart) setTimeout(()=>chart.resize(),50);
 }
+
+/* ============ Entry ============ */
+function setType(t){
+  entryType = t; $('fPot').value='';
+  renderEntryForm();
+  if(t==='expense') autoPick(false);
+}
+function openEntry(type, toSaving){
+  entryType = type; $('fPot').value='';
+  renderEntryForm();
+  if(toSaving) $('fPot').value = state.goal.potId;
+  switchTab('entry');
+  setTimeout(()=>$('fAmount').focus(),250);
+}
+function quick(name, amt){
+  entryType='expense'; $('fPot').value=''; renderEntryForm();
+  $('fAmount').value = amt || '';
+  $('fNote').value = name;
+  switchTab('entry');
+  if(name) autoPick(false);
+  setTimeout(()=>(amt?$('fNote'):$('fAmount')).focus(),250);
+}
+function tokenize(s){
+  s = (s||'').toLowerCase().trim();
+  if(!s) return [];
+  const toks = new Set();
+  s.split(/[\s,./\-_()]+/).filter(Boolean).forEach(w=>toks.add(w));
+  const clean = s.replace(/[\s,./\-_()]+/g,'');
+  for(let n=2;n<=4;n++) for(let i=0;i+n<=clean.length;i++) toks.add(clean.slice(i,i+n));
+  return [...toks];
+}
+function suggestPot(note){
+  const toks = tokenize(note);
+  if(!toks.length) return null;
+  const score = {};
+  toks.forEach(tk=>{
+    const m = state.learn[tk]; if(!m) return;
+    const w = Math.min(tk.length,4);
+    Object.entries(m).forEach(([pid,c])=>{ if(potById(pid)) score[pid] = (score[pid]||0) + c*w; });
+  });
+  let best=null, bs=0;
+  Object.entries(score).forEach(([k,v])=>{ if(v>bs){bs=v;best=k;} });
+  if(best) return {id:best, how:'เรียนรู้จากประวัติ'};
+  // Fallback: match pot name with note
+  const note2 = (note||'').toLowerCase();
+  for(const p of state.pots){
+    const nm = p.name.toLowerCase().replace(/[\s/]+/g,' ').split(' ').filter(x=>x.length>=2);
+    if(nm.some(w=>note2.includes(w))) return {id:p.id, how:'ตรงกับชื่อกอง'};
+  }
+  // Fallback: built-in generic cues by pot name semantics
+  const cues = [
+    {pot:/กิน|อาหาร/, words:['ข้าว','กาแฟ','ชา','น้ำ','ก๋วยเตี๋ยว','หมู','ไก่','ขนม','อาหาร','มื้อ','ส้มตำ','นม','ชาบู','ปิ้งย่าง']},
+    {pot:/เดินทาง|รถ/, words:['รถ','วิน','มอไซ','แท็กซี่','grab','bolt','bts','mrt','เรือ','น้ำมัน','ค่าเดินทาง','รถเมล์','ตั๋ว']},
+    {pot:/เรียน|ของใช้|หนังสือ/, words:['หนังสือ','ปากกา','สมุด','ค่าเทอม','ถ่ายเอกสาร','งานกลุ่ม','ปริ้น','สบู่','แชมพู']},
+    {pot:/สนุก|สังสรรค์|เที่ยว/, words:['หนัง','เกม','เที่ยว','ปาร์ตี้','คอนเสิร์ต','netflix','เหล้า','เบียร์']}
+  ];
+  for(const c of cues){
+    const p = state.pots.find(x=>c.pot.test(x.name));
+    if(p && c.words.some(w=>note2.includes(w))) return {id:p.id, how:'จับคีย์เวิร์ด'};
+  }
+  return null;
+}
+function autoPick(manual){
+  const note = $('fNote').value;
+  const r = suggestPot(note);
+  if(r){ $('fPot').value = r.id; $('fPotHint').textContent = '✨ แนะนำ: '+potById(r.id).name+' ('+r.how+')'; $('splitHint').classList.add('hidden'); }
+  else { $('fPotHint').textContent = manual ? 'ยังไม่แน่ใจ ลองพิมพ์ชื่อรายการเพิ่มเติม' : ''; }
+}
+function learn(note, potId){
+  tokenize(note).forEach(tk=>{ state.learn[tk] = state.learn[tk] || {}; state.learn[tk][potId] = (state.learn[tk][potId]||0)+1; });
+}
+function saveEntry(){
+  const amount = parseFloat($('fAmount').value);
+  if(!(amount>0)){ toast('กรุณาใส่จำนวนเงิน'); $('fAmount').focus(); return; }
+  const note = $('fNote').value.trim();
+  const date = $('fDate').value || todayStr();
+  let potId = $('fPot').value || null;
+  if(entryType==='expense' && !potId){ const r = suggestPot(note); potId = r ? r.id : state.pots[0]?.id; }
+  if(!state.pots.length){ toast('กรุณาสร้างกองเงินก่อน'); return; }
+  const t = {id:uid(), type:entryType, amount, note, potId, date};
+  state.tx.push(t);
+  if(potId && note) learn(note, potId);
+  $('fAmount').value=''; $('fNote').value=''; $('fPotHint').textContent='';
+  toast(entryType==='expense' ? 'บันทึกรายจ่ายแล้ว ✓' : 'บันทึกรายรับแล้ว ✓');
+  renderAll();
+  if(entryType==='expense') checkWarn(potId);
+  autoSync();
+}
+function delTx(id){
+  state.tx = state.tx.filter(t=>t.id!==id);
+  toast('ลบรายการแล้ว'); renderAll(); autoSync();
+}
+function checkWarn(potId){
+  const p = potById(potId); if(!p) return;
+  const inc = potIncomeTotal(p); if(inc<=0) return;
+  const used = potSpent(p)/inc*100;
+  if(used>=100) toast(`กอง "${p.name}" ใช้หมดแล้วนะ 🌿`);
+  else if(used>=80 && !warned[p.id]){ warned[p.id]=true; toast(`กอง "${p.name}" ใช้ไปแล้ว ${Math.round(used)}% ค่อยๆ ใช้นะ 🌿`); }
+  if(used<80) warned[p.id]=false;
+}
+
+/* ============ Pots ============ */
+function editPot(id, key, val){
+  const p = potById(id); if(!p) return;
+  if(key==='pct'){ val = Math.max(0, Math.min(100, parseFloat(val)||0)); }
+  if(key==='name'){ val = val.trim() || p.name; }
+  p[key] = val;
+  renderAll(); autoSync();
+}
+function addPot(){
+  if(state.pots.length>=12){ toast('เพิ่มได้สูงสุด 12 กอง'); return; }
+  state.pots.push({id:uid(), name:'กองใหม่ '+(state.pots.length+1), pct:0, color:COLORS[state.pots.length%COLORS.length], budget:0});
+  toast('เพิ่มกองใหม่แล้ว — ตั้งชื่อและ % ได้เลย'); renderAll(); autoSync();
+}
+function delPot(id){
+  if(state.pots.length<=1){ toast('ต้องเหลืออย่างน้อย 1 กองเงิน'); return; }
+  const p = potById(id);
+  const hasTx = state.tx.some(t=>t.potId===id) || state.transfers.some(t=>t.from===id||t.to===id);
+  const run = () => {
+    state.pots = state.pots.filter(x=>x.id!==id);
+    const fallback = state.pots[state.pots.length-1].id;
+    state.tx.forEach(t=>{ if(t.potId===id) t.potId=fallback; });
+    state.transfers = state.transfers.filter(t=>t.from!==id && t.to!==id);
+    if(state.goal.potId===id) state.goal.potId = fallback;
+    closeModal(); toast('ลบกองแล้ว'); renderAll(); autoSync();
+  };
+  if(!hasTx){ run(); return; }
+  window._delRun = run;
+  openModal(`<h3 class="text-lg font-semibold">ลบกอง "${esc(p.name)}"?</h3>
+    <p class="text-sm text-[#163A2B]/65 mt-2">รายการที่เกี่ยวข้องจะย้ายไปกองสุดท้ายโดยอัตโนมัติ</p>
+    <div class="flex gap-2 mt-5"><button onclick="closeModal()" class="press flex-1 py-3 rounded-2xl bg-[#F5F5F0] font-medium">ยกเลิก</button><button onclick="_delRun()" class="press flex-1 py-3 rounded-2xl text-white font-medium" style="background:#163A2B">ลบกอง</button></div>`);
+}
+function normalizePct(){
+  const sum = state.pots.reduce((a,p)=>a+p.pct,0);
+  if(sum<=0){ const e=Math.floor(100/state.pots.length); state.pots.forEach(p=>p.pct=e); }
+  else state.pots.forEach(p=>p.pct = Math.round(p.pct/sum*100));
+  const diff = 100 - state.pots.reduce((a,p)=>a+p.pct,0);
+  state.pots[state.pots.length-1].pct += diff;
+  toast('ปรับสัดส่วนรวม 100% แล้ว'); renderAll(); autoSync();
+}
+function openTransfer(){
+  if(state.pots.length<2){ toast('ต้องมีอย่างน้อย 2 กองเพื่อโอน'); return; }
+  const o = state.pots.map(p=>`<option value="${p.id}">${esc(p.name)} (${fmt(potBalance(p))})</option>`).join('');
+  openModal(`<h3 class="text-lg font-semibold mb-4">โอนระหว่างกอง</h3>
+    <div class="space-y-3">
+      <div><label class="text-xs text-[#163A2B]/60 ml-1">จากกอง</label><select id="trFrom" class="field mt-1">${o}</select></div>
+      <div><label class="text-xs text-[#163A2B]/60 ml-1">ไปกอง</label><select id="trTo" class="field mt-1">${o}</select></div>
+      <div><label class="text-xs text-[#163A2B]/60 ml-1">จำนวนเงิน (฿)</label><input id="trAmt" type="number" inputmode="decimal" class="field mt-1 tabular-nums text-xl font-semibold"></div>
+      <button onclick="doTransfer()" class="press w-full py-4 rounded-2xl text-white font-semibold" style="background:#163A2B">ยืนยันการโอน</button>
+    </div>`);
+  $('trTo').selectedIndex = 1;
+}
+function doTransfer(){
+  const from=$('trFrom').value, to=$('trTo').value, amount=parseFloat($('trAmt').value);
+  if(from===to){ toast('เลือกกองต้นทางและปลายทางให้ต่างกัน'); return; }
+  if(!(amount>0)){ toast('กรุณาใส่จำนวนเงิน'); return; }
+  if(amount>potBalance(potById(from))+0.001){ toast('ยอดในกองต้นทางไม่พอ'); return; }
+  state.transfers.push({id:uid(), from, to, amount, date:todayStr()});
+  closeModal(); toast('โอนระหว่างกองแล้ว ✓'); renderAll(); checkWarn(from); autoSync();
+}
+
+/* ============ Goal ============ */
+function openGoal(){
+  const o = state.pots.map(p=>`<option value="${p.id}" ${p.id===state.goal.potId?'selected':''}>${esc(p.name)}</option>`).join('');
+  openModal(`<h3 class="text-lg font-semibold mb-4">เป้าหมายเงินออม</h3>
+    <div class="space-y-3">
+      <div><label class="text-xs text-[#163A2B]/60 ml-1">ชื่อเป้าหมาย</label><input id="gName" class="field mt-1" value="${esc(state.goal.name)}"></div>
+      <div><label class="text-xs text-[#163A2B]/60 ml-1">ยอดเป้าหมาย (฿)</label><input id="gTarget" type="number" class="field mt-1 tabular-nums" value="${state.goal.target}"></div>
+      <div><label class="text-xs text-[#163A2B]/60 ml-1">ผูกกับกอง</label><select id="gPot" class="field mt-1">${o}</select></div>
+      <button onclick="saveGoal()" class="press w-full py-4 rounded-2xl text-white font-semibold" style="background:#163A2B">บันทึก</button>
+    </div>`);
+}
+function saveGoal(){
+  state.goal.name = $('gName').value.trim() || 'เป้าหมายเงินออม';
+  state.goal.target = Math.max(1, parseFloat($('gTarget').value)||1);
+  state.goal.potId = $('gPot').value;
+  closeModal(); toast('บันทึกเป้าหมายแล้ว'); renderAll(); autoSync();
+}
+
+/* ============ Tax ============ */
+function toggleTax(){ state.taxMode = !state.taxMode; renderTax(); }
+function taxInfo(n){
+  const msg = n===90
+    ? 'ภ.ง.ด.90 — ยื่นประจำปีสำหรับผู้มีเงินได้หลายประเภท (เช่น เงินได้ 40(2)–(8)) ยื่นภายในเดือนมีนาคมของปีถัดไป'
+    : 'ภ.ง.ด.94 — ยื่นกลางปี (ม.ค.–มิ.ย.) สำหรับผู้มีเงินได้ 40(5)–(8) ยื่นภายในเดือนกันยายนของปีเดียวกัน';
+  openModal(`<h3 class="text-lg font-semibold">ภ.ง.ด.${n}</h3><p class="text-sm text-[#163A2B]/70 mt-2 leading-relaxed">${msg}</p><p class="text-xs text-[#163A2B]/45 mt-3">ข้อมูลทั่วไปเท่านั้น โปรดตรวจสอบกับกรมสรรพากร</p><button onclick="closeModal()" class="press w-full mt-5 py-3 rounded-2xl text-white font-medium" style="background:#163A2B">เข้าใจแล้ว</button>`);
+}
+
+/* ============ Modal ============ */
+function openModal(html){ $('modalBody').innerHTML = html; $('modal').classList.add('show'); }
+function closeModal(){ $('modal').classList.remove('show'); }
+
+/* ============ Google Sheet ============ */
 function openSheet(){
- const u=getUrl();
- if(!u||!u.startsWith("http"))return alert("ยังไม่ได้ตั้งค่า Sheet URL");
- window.open(u,"_blank");
+  openModal(`<h3 class="text-lg font-semibold mb-1">เชื่อมต่อ Google Sheet</h3>
+    <p class="text-xs text-[#163A2B]/55 mb-4">วาง URL ของ Apps Script Web App และ PIN ของชีต</p>
+    <div class="space-y-3">
+      <div><label class="text-xs text-[#163A2B]/60 ml-1">Sheet API URL</label><input id="sUrl" class="field mt-1 text-sm" placeholder="https://script.google.com/..." value="${esc(sheetUrl && sheetUrl.startsWith('http') ? sheetUrl : '')}"></div>
+      <div><label class="text-xs text-[#163A2B]/60 ml-1">PIN (ฝั่งชีต)</label><input id="sPin" type="password" class="field mt-1" value="${esc(sheetPin)}"></div>
+      <button onclick="unlock()" class="press w-full py-4 rounded-2xl text-white font-semibold" style="background:#163A2B">เชื่อมต่อและซิงก์</button>
+    </div>`);
 }
-function tableRows(){
- return S.tx.map(t=>[t.date,TL[t.type],t.type==="exp"?(potById(t.pot)?.name||""):"",t.note,t.type==="exp"?t.amt:0,t.type==="exp"?0:t.amt]);
+function unlock(){
+  const url = ($('sUrl').value || '').trim();
+  const pin = $('sPin').value || '';
+  if(!url || !url.startsWith('http')){ toast('กรุณาใส่ URL ที่ขึ้นต้นด้วย http'); return; }
+  sheetUrl = url; sheetPin = pin;
+  closeModal(); toast('เชื่อมต่อแล้ว กำลังซิงก์…');
+  renderSettings(); syncNow();
 }
-async function syncSheet(){
- const u=getUrl();
- if(!u||!u.startsWith("http"))return $("syncMsg").textContent="ยังไม่ได้ตั้งค่า Sheet URL";
- $("syncMsg").textContent="⏳ กำลังส่ง...";
- try{
-  await fetch(u,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
-   body:JSON.stringify({pin:$("sheetPin").value,data:S,tableRows:tableRows()})});
-  $("syncMsg").textContent="✅ ส่งแล้ว";
- }catch(e){$("syncMsg").textContent="❌ ส่งไม่สำเร็จ: "+e.message}
+function buildRows(){
+  const rows = [['วันที่','ประเภท','รายการ','กอง','จำนวนเงิน','ID']];
+  [...state.tx].sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>{
+    const p = potById(t.potId);
+    rows.push([t.date, typeLabel(t.type), t.note||'', p?p.name:'แบ่งตามสัดส่วน', (isIncome(t)?1:-1)*t.amount, t.id]);
+  });
+  return rows;
 }
-
-function lockApp(){
- const pin=$("sheetPin").value;
- if(!pin)return alert("ตั้ง PIN ในช่อง PIN ก่อน");
- S.pin=pin;
- $("lockPin").value="";$("lockMsg").textContent="";
- $("lock").style.display="flex";
-}
-function unlockApp(){
- if($("lockPin").value===S.pin||!S.pin){
-  $("lock").style.display="none";
- }else $("lockMsg").textContent="PIN ไม่ถูกต้อง";
-}
-
-function exportJ(){
- const b=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
- const a=document.createElement("a");
- a.href=URL.createObjectURL(b);a.download="money-"+today()+".json";a.click();
- setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-}
-function importJ(e){
- const f=e.target.files[0];if(!f)return;
- const r=new FileReader();
- r.onload=()=>{
+async function syncNow(){
+  if(!sheetUrl || !sheetUrl.startsWith('http')){ toast('ยังไม่ได้ตั้งค่า Google Sheet'); if(activeTab!=='more') switchTab('more'); return; }
+  if(syncing) return;
+  syncing = true; renderSettings();
   try{
-   const d=JSON.parse(r.result);
-   if(!Array.isArray(d.pots)||!Array.isArray(d.tx)||!d.pots.length)throw 0;
-   S=Object.assign(freshState(),d);render();alert("นำเข้าสำเร็จ");
-  }catch(x){alert("ไฟล์ไม่ถูกต้อง")}
- };
- r.readAsText(f);e.target.value="";
+    const res = await fetch(sheetUrl, {
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({pin:sheetPin, data:state, tableRows:buildRows()})
+    });
+    let ok = res.ok;
+    try{ const j = await res.json(); if(j && j.ok===false) ok=false; }catch(e){}
+    if(!ok) throw new Error('bad');
+    const d = new Date(); lastSync = String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+    toast('ซิงก์ขึ้น Cloud สำเร็จ ☁️');
+  }catch(e){ toast('ซิงก์ไม่สำเร็จ ลองใหม่อีกครั้ง'); }
+  syncing = false; renderSettings();
+}
+let syncTimer=null;
+function autoSync(){
+  if(!sheetUrl || !sheetUrl.startsWith('http')) return;
+  clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 2500);
+}
+
+/* ============ Export / Import / Clear ============ */
+function exportJSON(){
+  const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'student-folio-'+todayStr()+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast('ส่งออกข้อมูลแล้ว');
+}
+function importJSON(e){
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const d = JSON.parse(r.result);
+      if(!d || !Array.isArray(d.pots) || !d.pots.length || !Array.isArray(d.tx)) throw 0;
+      state = {
+        pots:d.pots, tx:d.tx, transfers:d.transfers||[],
+        goal:d.goal||{name:'เงินสำรองฉุกเฉิน',target:10000,potId:d.pots[d.pots.length-1].id},
+        taxMode:!!d.taxMode, learn:d.learn||{}
+      };
+      if(!potById(state.goal.potId)) state.goal.potId = state.pots[state.pots.length-1].id;
+      warned = {};
+      toast('นำเข้าข้อมูลสำเร็จ ✓'); renderAll();
+    }catch(err){ toast('ไฟล์ไม่ถูกต้อง'); }
+    e.target.value='';
+  };
+  r.readAsText(f);
 }
 function clearAll(){
- if(!confirm("ล้างข้อมูลทั้งหมด?"))return;
- if(!confirm("ยืนยันอีกครั้ง: เริ่มที่ 0 ใหม่ทั้งหมด"))return;
- S=freshState();$("sheetPin").value="";render();
+  openModal(`<h3 class="text-lg font-semibold">ล้างข้อมูลทั้งหมด?</h3>
+    <p class="text-sm text-[#163A2B]/65 mt-2">รายการ กองเงิน และเป้าหมายทั้งหมดจะถูกรีเซ็ต การกระทำนี้ย้อนกลับไม่ได้</p>
+    <div class="flex gap-2 mt-5"><button onclick="closeModal()" class="press flex-1 py-3 rounded-2xl bg-[#F5F5F0] font-medium">ยกเลิก</button><button onclick="doClear()" class="press flex-1 py-3 rounded-2xl text-white font-medium bg-red-700">ล้างข้อมูล</button></div>`);
+}
+function doClear(){
+  state = {pots:defaultPots(), tx:[], transfers:[], goal:{name:'เงินสำรองฉุกเฉิน',target:10000,potId:null}, taxMode:false, learn:{}};
+  state.goal.potId = state.pots[4].id; warned = {};
+  closeModal(); toast('ล้างข้อมูลแล้ว'); renderAll();
 }
 
-render();
+/* ============ PIN Lock (RAM only) ============ */
+let pinBuf = '', pinMode = 'unlock', pinFirst = '';
+function buildPad(){
+  const keys = ['1','2','3','4','5','6','7','8','9','','0','⌫'];
+  $('pinPad').innerHTML = keys.map(k=> k===''?'<div></div>':`<button class="key press" onclick="pinKey('${k}')">${k}</button>`).join('');
+}
+function drawDots(){ $('pinDots').innerHTML = [0,1,2,3].map(i=>`<div class="pin-dot ${i<pinBuf.length?'f':''}"></div>`).join(''); }
+function openSetPin(){
+  if(appPin){
+    openModal(`<h3 class="text-lg font-semibold">ล็อกแอป</h3><p class="text-sm text-[#163A2B]/65 mt-2">เลือกการทำงาน</p>
+      <div class="space-y-2 mt-4">
+        <button onclick="closeModal();lockNow()" class="press w-full py-3 rounded-2xl text-white font-medium" style="background:#163A2B">ล็อกตอนนี้</button>
+        <button onclick="closeModal();startSetPin()" class="press w-full py-3 rounded-2xl bg-[#F5F5F0] font-medium">เปลี่ยน PIN</button>
+        <button onclick="appPin='';closeModal();renderSettings();toast('ปิดการล็อกแล้ว')" class="press w-full py-3 rounded-2xl bg-[#F5F5F0] font-medium text-red-700">ปิดการล็อก</button>
+      </div>`);
+  } else startSetPin();
+}
+function startSetPin(){ pinMode='set1'; pinBuf=''; pinFirst=''; $('lock').querySelector('.text-2xl').textContent='ตั้ง PIN ใหม่'; $('pinMsg').textContent='ใส่ 4 หลัก'; drawDots(); $('lock').classList.add('show'); }
+function lockNow(){ pinMode='unlock'; pinBuf=''; $('lock').querySelector('.text-2xl').textContent='ใส่รหัส PIN'; $('pinMsg').textContent=''; drawDots(); $('lock').classList.add('show'); }
+function pinKey(k){
+  if(k==='⌫'){ pinBuf = pinBuf.slice(0,-1); drawDots(); return; }
+  if(pinBuf.length>=4) return;
+  pinBuf += k; drawDots();
+  if(pinBuf.length<4) return;
+  setTimeout(()=>{
+    if(pinMode==='unlock'){
+      if(pinBuf===appPin){ $('lock').classList.remove('show'); pinBuf=''; }
+      else { $('pinMsg').textContent='PIN ไม่ถูกต้อง'; pinBuf=''; drawDots(); }
+    } else if(pinMode==='set1'){
+      pinFirst = pinBuf; pinBuf=''; pinMode='set2'; $('pinMsg').textContent='ยืนยัน PIN อีกครั้ง'; drawDots();
+    } else if(pinMode==='set2'){
+      if(pinBuf===pinFirst){ appPin = pinBuf; pinBuf=''; $('lock').classList.remove('show'); renderSettings(); toast('ตั้ง PIN แล้ว 🔒'); }
+      else { $('pinMsg').textContent='PIN ไม่ตรงกัน ลองใหม่'; pinMode='set1'; pinBuf=''; pinFirst=''; drawDots(); }
+    }
+  },120);
+}
+
+/* ============ Init ============ */
+buildPad(); drawDots();
+$('fNote').addEventListener('input', ()=>{ if(entryType==='expense' && $('fNote').value.length>=2) autoPick(false); });
+$('fPot').addEventListener('change', ()=>{ $('splitHint').classList.toggle('hidden', !(entryType!=='expense' && $('fPot').value==='')); });
+$('fDate').value = todayStr();
+renderAll();
+switchTab('overview');
 </script>
 </body>
 </html>
