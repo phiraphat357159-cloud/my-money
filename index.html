@@ -29,6 +29,9 @@
   @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
   .toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-80px);background:#163A2B;color:#fff;padding:.7rem 1.1rem;border-radius:999px;font-size:13px;z-index:100;transition:transform .35s ease;max-width:90vw;box-shadow:0 8px 24px rgba(22,58,43,.25)}
   .toast.show{transform:translateX(-50%) translateY(0)}
+  .undo-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(30px);opacity:0;pointer-events:none;background:#163A2B;color:#fff;padding:.55rem .6rem .55rem 1.1rem;border-radius:999px;font-size:13px;z-index:90;transition:transform .3s ease,opacity .3s ease;width:max-content;max-width:90vw;box-shadow:0 8px 24px rgba(22,58,43,.28);display:flex;align-items:center;gap:.75rem}
+  .undo-toast.show{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto}
+  .undo-toast button{background:#DFEDC8;color:#163A2B;font-weight:600;font-size:12px;padding:.4rem .9rem;border-radius:999px;white-space:nowrap}
   .switch{width:50px;height:30px;border-radius:99px;background:#d7dcd3;position:relative;transition:.25s;flex-shrink:0}
   .switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.25s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
   .switch.on{background:#163A2B}
@@ -50,6 +53,7 @@
 <body class="min-h-screen pb-32">
 
 <div id="toast" class="toast"></div>
+<div id="undoToast" class="undo-toast"><span id="undoMsg"></span><button onclick="undoLast()">ย้อนกลับ</button></div>
 
 <!-- Lock Screen -->
 <div id="lock">
@@ -249,6 +253,19 @@
     <h1 class="text-[28px] font-bold mt-1">เพิ่มเติม</h1>
   </header>
 
+  <!-- Recurring -->
+  <div class="card p-5 mb-4">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <div class="font-medium">รายการจ่ายประจำเดือน</div>
+        <div class="text-xs text-[#163A2B]/55 mt-0.5">ค่าหอ ค่าเน็ต Spotify ฯลฯ</div>
+      </div>
+      <button onclick="openRecurring()" class="press px-4 py-2 rounded-full text-sm font-medium flex-shrink-0" style="background:#DFEDC8">+ เพิ่ม</button>
+    </div>
+    <div id="recList" class="mt-4 space-y-2"></div>
+    <div id="recFooter" class="mt-3"></div>
+  </div>
+
   <div class="card p-5">
     <div class="flex items-center justify-between gap-3">
       <div><div class="font-medium">โหมดภาษี</div><div class="text-xs text-[#163A2B]/55 mt-0.5">ภ.ง.ด.90 / ภ.ง.ด.94 สำหรับรายได้พิเศษ</div></div>
@@ -314,12 +331,14 @@ const defaultPots = () => [
 ];
 let state = {
   pots: defaultPots(),
-  tx: [],            // {id,type,amount,note,potId,date,split?}
+  tx: [],            // {id,type,amount,note,potId,date,split?,recId?}
   transfers: [],     // {id,from,to,amount,date}
   goal: {name:'เงินสำรองฉุกเฉิน', target:10000, potId:null},
   taxMode:false,
-  learn: {}          // token -> {potId:count}
+  learn: {},         // token -> {potId:count}
+  recurring: []      // {id,name,amount,category,bucketId,dayOfMonth}
 };
+state.recurring = state.recurring || [];
 state.goal.potId = state.pots[4].id;
 let sheetUrl = DEFAULT_SHEET_URL;
 let sheetPin = '';
@@ -330,6 +349,8 @@ let activeTab = 'overview';
 let warned = {};
 let syncing = false;
 let lastSync = null;
+let undoIds = [];
+let undoTimer = null;
 
 /* ============ Helpers ============ */
 const $ = id => document.getElementById(id);
@@ -342,6 +363,28 @@ const curMonth = () => todayStr().slice(0,7);
 const isIncome = t => t.type==='income_mom' || t.type==='income_extra';
 const typeLabel = t => ({income_mom:'เงินแม่ให้',income_extra:'รายได้พิเศษ',expense:'รายจ่าย'})[t];
 const potById = id => state.pots.find(p=>p.id===id);
+
+/* ============ Undo Toast ============ */
+function showUndo(msg, ids){
+  undoIds = ids;
+  $('undoMsg').textContent = msg;
+  $('undoToast').classList.add('show');
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(hideUndo, 5000);
+}
+function hideUndo(){
+  clearTimeout(undoTimer);
+  $('undoToast').classList.remove('show');
+  undoIds = [];
+}
+function undoLast(){
+  if(!undoIds.length) return;
+  const ids = undoIds.slice();
+  state.tx = state.tx.filter(t=>!ids.includes(t.id));
+  hideUndo();
+  toast('ย้อนกลับแล้ว ↩︎');
+  renderAll(); autoSync();
+}
 
 /* ============ Calculations ============ */
 function potBalance(p){
@@ -394,7 +437,7 @@ function weekData(){
 /* ============ Render ============ */
 function renderAll(){
   renderHero(); renderPotsOverview(); renderWeek(); renderGoal();
-  renderEntryForm(); renderTxList(); renderPotsManage(); renderTax(); renderSettings();
+  renderEntryForm(); renderTxList(); renderPotsManage(); renderRecurring(); renderTax(); renderSettings();
 }
 function renderHero(){
   const t = totals();
@@ -543,6 +586,92 @@ function renderSettings(){
   $('syncText').textContent = syncing ? 'กำลังซิงก์…' : ok ? 'ซิงก์แล้ว' : 'ออฟไลน์';
 }
 
+/* ============ Recurring Expenses ============ */
+function recPostedTx(r){
+  const m = curMonth();
+  return state.tx.find(t=>t.recId===r.id && monthKey(t.date)===m);
+}
+function recDateThisMonth(r){
+  const d = new Date();
+  const last = new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
+  const day = Math.max(1, Math.min(last, parseInt(r.dayOfMonth)||1));
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+}
+function renderRecurring(){
+  state.recurring = state.recurring || [];
+  const list = state.recurring;
+  if(!list.length){
+    $('recList').innerHTML = `<div class="bg-[#F5F5F0] rounded-2xl p-4 text-center text-xs text-[#163A2B]/50">ยังไม่มีรายการประจำ<br>กด "+ เพิ่ม" เช่น ค่าหอ, ค่าเน็ต, Spotify</div>`;
+    $('recFooter').innerHTML = '';
+    return;
+  }
+  let pending = 0, pendingSum = 0;
+  $('recList').innerHTML = list.map(r=>{
+    const done = !!recPostedTx(r);
+    if(!done){ pending++; pendingSum += Number(r.amount)||0; }
+    const p = potById(r.bucketId);
+    return `<div class="bg-[#F5F5F0] rounded-2xl px-3.5 py-3 flex items-center gap-3">
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="font-medium text-sm truncate">${esc(r.name)}</span>
+          <span class="pill" style="background:${done?'#DFEDC8':'#FFF3D6'};color:${done?'#163A2B':'#7a5a12'}">${done?'✓ บันทึกแล้ว':'ยังไม่บันทึก'}</span>
+        </div>
+        <div class="text-[11px] text-[#163A2B]/55 truncate mt-0.5">ทุกวันที่ ${esc(r.dayOfMonth)} · ${esc(r.category||'ทั่วไป')} · ${p?esc(p.name):'-'}</div>
+      </div>
+      <div class="text-right flex-shrink-0">
+        <div class="font-semibold tabular-nums text-sm">${fmt(r.amount)}</div>
+        <button onclick="delRecurring('${r.id}')" class="text-[11px] text-[#163A2B]/40">ลบ</button>
+      </div>
+    </div>`;
+  }).join('');
+  $('recFooter').innerHTML = pending>0
+    ? `<button onclick="postRecurring()" class="press w-full py-3.5 rounded-2xl text-white font-semibold text-sm" style="background:#163A2B">บันทึกเดือนนี้ (${pending} รายการ · ${fmt(pendingSum)})</button>`
+    : `<div class="w-full py-3 rounded-2xl text-center text-sm font-medium" style="background:#DFEDC8;color:#163A2B">✓ เดือนนี้บันทึกครบทุกรายการแล้ว</div>`;
+}
+function openRecurring(){
+  if(!state.pots.length){ toast('กรุณาสร้างกองเงินก่อน'); return; }
+  const o = state.pots.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  openModal(`<h3 class="text-lg font-semibold mb-4">เพิ่มรายการจ่ายประจำเดือน</h3>
+    <div class="space-y-3">
+      <div><label class="text-xs text-[#163A2B]/60 ml-1">ชื่อรายการ</label><input id="rName" class="field mt-1" placeholder="เช่น ค่าหอ, ค่าเน็ต, Spotify"></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs text-[#163A2B]/60 ml-1">จำนวนเงิน (฿)</label><input id="rAmt" type="number" inputmode="decimal" min="0" class="field mt-1 tabular-nums font-semibold"></div>
+        <div><label class="text-xs text-[#163A2B]/60 ml-1">จ่ายทุกวันที่</label><input id="rDay" type="number" inputmode="numeric" min="1" max="31" value="1" class="field mt-1 tabular-nums"></div>
+      </div>
+      <div><label class="text-xs text-[#163A2B]/60 ml-1">หมวดหมู่</label><input id="rCat" class="field mt-1" placeholder="เช่น ที่พัก, อินเทอร์เน็ต, สมาชิก"></div>
+      <div><label class="text-xs text-[#163A2B]/60 ml-1">กองเงิน</label><select id="rPot" class="field mt-1">${o}</select></div>
+      <button onclick="saveRecurring()" class="press w-full py-4 rounded-2xl text-white font-semibold" style="background:#163A2B">เพิ่มรายการประจำ</button>
+    </div>`);
+}
+function saveRecurring(){
+  const name = $('rName').value.trim();
+  const amount = parseFloat($('rAmt').value);
+  const day = Math.max(1, Math.min(31, parseInt($('rDay').value)||1));
+  if(!name){ toast('กรุณาใส่ชื่อรายการ'); return; }
+  if(!(amount>0)){ toast('กรุณาใส่จำนวนเงิน'); return; }
+  state.recurring = state.recurring || [];
+  state.recurring.push({id:uid(), name, amount, category:$('rCat').value.trim(), bucketId:$('rPot').value, dayOfMonth:day});
+  closeModal(); toast('เพิ่มรายการประจำแล้ว ✓'); renderAll(); autoSync();
+}
+function delRecurring(id){
+  state.recurring = (state.recurring||[]).filter(r=>r.id!==id);
+  toast('ลบรายการประจำแล้ว'); renderAll(); autoSync();
+}
+function postRecurring(){
+  const pend = (state.recurring||[]).filter(r=>!recPostedTx(r));
+  if(!pend.length){ toast('เดือนนี้บันทึกครบแล้ว'); return; }
+  const ids = [];
+  pend.forEach(r=>{
+    const potId = potById(r.bucketId) ? r.bucketId : state.pots[0]?.id;
+    const t = {id:uid(), type:'expense', amount:Number(r.amount), note:r.name, potId, date:recDateThisMonth(r), recId:r.id};
+    state.tx.push(t); ids.push(t.id);
+  });
+  renderAll();
+  showUndo(`บันทึกรายจ่ายประจำ ${ids.length} รายการแล้ว`, ids);
+  pend.forEach(r=>checkWarn(r.bucketId));
+  autoSync();
+}
+
 /* ============ Navigation ============ */
 function switchTab(t){
   activeTab = t;
@@ -638,8 +767,8 @@ function saveEntry(){
   state.tx.push(t);
   if(potId && note) learn(note, potId);
   $('fAmount').value=''; $('fNote').value=''; $('fPotHint').textContent='';
-  toast(entryType==='expense' ? 'บันทึกรายจ่ายแล้ว ✓' : 'บันทึกรายรับแล้ว ✓');
   renderAll();
+  showUndo(entryType==='expense' ? 'บันทึกรายจ่ายแล้ว ✓' : 'บันทึกรายรับแล้ว ✓', [t.id]);
   if(entryType==='expense') checkWarn(potId);
   autoSync();
 }
@@ -677,6 +806,7 @@ function delPot(id){
     state.pots = state.pots.filter(x=>x.id!==id);
     const fallback = state.pots[state.pots.length-1].id;
     state.tx.forEach(t=>{ if(t.potId===id) t.potId=fallback; });
+    (state.recurring||[]).forEach(r=>{ if(r.bucketId===id) r.bucketId=fallback; });
     state.transfers = state.transfers.filter(t=>t.from!==id && t.to!==id);
     if(state.goal.potId===id) state.goal.potId = fallback;
     closeModal(); toast('ลบกองแล้ว'); renderAll(); autoSync();
@@ -816,10 +946,12 @@ function importJSON(e){
       state = {
         pots:d.pots, tx:d.tx, transfers:d.transfers||[],
         goal:d.goal||{name:'เงินสำรองฉุกเฉิน',target:10000,potId:d.pots[d.pots.length-1].id},
-        taxMode:!!d.taxMode, learn:d.learn||{}
+        taxMode:!!d.taxMode, learn:d.learn||{},
+        recurring:Array.isArray(d.recurring)?d.recurring:[]
       };
+      state.recurring = state.recurring || [];
       if(!potById(state.goal.potId)) state.goal.potId = state.pots[state.pots.length-1].id;
-      warned = {};
+      warned = {}; hideUndo();
       toast('นำเข้าข้อมูลสำเร็จ ✓'); renderAll();
     }catch(err){ toast('ไฟล์ไม่ถูกต้อง'); }
     e.target.value='';
@@ -832,8 +964,10 @@ function clearAll(){
     <div class="flex gap-2 mt-5"><button onclick="closeModal()" class="press flex-1 py-3 rounded-2xl bg-[#F5F5F0] font-medium">ยกเลิก</button><button onclick="doClear()" class="press flex-1 py-3 rounded-2xl text-white font-medium bg-red-700">ล้างข้อมูล</button></div>`);
 }
 function doClear(){
-  state = {pots:defaultPots(), tx:[], transfers:[], goal:{name:'เงินสำรองฉุกเฉิน',target:10000,potId:null}, taxMode:false, learn:{}};
+  state = {pots:defaultPots(), tx:[], transfers:[], goal:{name:'เงินสำรองฉุกเฉิน',target:10000,potId:null}, taxMode:false, learn:{}, recurring:[]};
+  state.recurring = state.recurring || [];
   state.goal.potId = state.pots[4].id; warned = {};
+  hideUndo();
   closeModal(); toast('ล้างข้อมูลแล้ว'); renderAll();
 }
 
