@@ -185,6 +185,21 @@
       </div>
     </div>
   </div>
+
+<!-- AI_COACH_START -->
+<section id="ai-coach-card" class="rounded-3xl bg-[#163A2B] text-[#F5F5F0] p-5 shadow-lg my-4">
+  <div class="flex items-center gap-3 mb-3">
+    <div class="w-10 h-10 rounded-2xl bg-[#DFEDC8] text-[#163A2B] flex items-center justify-center text-xl">🤖</div>
+    <div>
+      <h3 class="font-bold text-base leading-tight">AI วิเคราะห์การเงิน</h3>
+      <p class="text-xs text-[#DFEDC8]/80">สรุปรายรับ-รายจ่ายเดือนนี้ พร้อมคำแนะนำ 3 ข้อ</p>
+    </div>
+  </div>
+  <button id="btn-ai-coach" type="button" class="w-full rounded-2xl bg-[#DFEDC8] text-[#163A2B] font-semibold py-3 active:scale-95 transition disabled:opacity-60">✨ วิเคราะห์การใช้เงิน</button>
+  <div id="ai-coach-loading" class="hidden mt-3 text-center text-sm text-[#DFEDC8] animate-pulse">กำลังวิเคราะห์ข้อมูล...</div>
+  <div id="ai-coach-result" class="hidden mt-3 rounded-2xl bg-[#DFEDC8] text-[#163A2B] p-4 text-sm leading-relaxed"></div>
+</section>
+<!-- AI_COACH_END -->
 </section>
 
 <!-- ===================== ENTRY ===================== -->
@@ -1016,5 +1031,183 @@ $('fDate').value = todayStr();
 renderAll();
 switchTab('overview');
 </script>
+
+<!-- AI_COACH_JS_START -->
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  var fmt = function (n) { return Math.round(n).toLocaleString('th-TH'); };
+  var getState = function () { try { return typeof state !== 'undefined' && state ? state : {}; } catch (e) { return {}; } };
+
+  /* ---------- 1. Smart Auto-Category (ออฟไลน์) ---------- */
+  var RULES = [
+    { k: /ข้าว|กาแฟ|ชานม|ชา|ขนม|อาหาร|หมูกระทะ|ส้มตำ|ก๋วยเตี๋ยว|coffee|cafe|kfc|mcdonald|เซเว่น|7-?eleven|เครื่องดื่ม|ชาบู|บุฟเฟ่/i, c: /อาหาร|กิน|food/i },
+    { k: /grab|bolt|lineman|bts|mrt|รถเมล์|วิน|แท็กซี่|taxi|น้ำมัน|รถไฟ|มอไซค์|ทางด่วน|รถตู้/i, c: /เดินทาง|การเดินทาง|transport|travel/i },
+    { k: /ชีต|หนังสือ|ค่าเทอม|เรียน|ปริ้น|print|สมุด|คอร์ส|อุปกรณ์|course|tutor/i, c: /เรียน|การศึกษา|study|edu/i },
+    { k: /หอ|ค่าเช่า|ค่าน้ำ|ค่าไฟ|เน็ต|wifi|internet|เติมเงิน|ais|dtac|true|ซักผ้า|rent/i, c: /ที่พัก|หอ|บิล|ค่าใช้จ่ายคงที่|จำเป็น|bill|rent|utilit/i },
+    { k: /หนัง|เกม|netflix|spotify|youtube|เที่ยว|คอนเสิร์ต|ปาร์ตี้|game|movie|ดูหนัง|ผับ|บาร์/i, c: /บันเทิง|ความสุข|fun|entertain|เที่ยว/i },
+    { k: /ยา|หมอ|ร้านยา|โรงพยาบาล|ฟัน|คลินิก|clinic|vitamin/i, c: /สุขภาพ|health/i },
+    { k: /shopee|lazada|เสื้อ|กางเกง|รองเท้า|ซื้อของ|เครื่องสำอาง|shop/i, c: /ช้อป|ของใช้|shop/i }
+  ];
+
+  function pickOption(sel, re) {
+    if (!sel || !sel.options) return false;
+    for (var i = 0; i < sel.options.length; i++) {
+      var o = sel.options[i];
+      if (o.value !== '' && !o.disabled && re.test(o.text + ' ' + o.value)) {
+        if (sel.selectedIndex !== i) { sel.selectedIndex = i; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function bindAuto(inputId, selIds) {
+    var inp = $(inputId);
+    if (!inp) return;
+    var sels = selIds.map($).filter(Boolean);
+    // ถ้าผู้ใช้เลือกเอง จะไม่เขียนทับ
+    sels.forEach(function (s) { s.addEventListener('change', function (e) { if (e.isTrusted) s.dataset.manual = '1'; }); });
+    inp.addEventListener('input', function () {
+      var v = inp.value || '';
+      if (!v) { sels.forEach(function (s) { delete s.dataset.manual; }); return; }
+      for (var i = 0; i < RULES.length; i++) {
+        if (RULES[i].k.test(v)) {
+          sels.forEach(function (s) { if (!s.dataset.manual) { try { pickOption(s, RULES[i].c); } catch (e) {} } });
+          break;
+        }
+      }
+    });
+  }
+  try {
+    var catSel = document.querySelector('select[id*="cat" i]:not(#rCat)');
+    bindAuto('fNote', [catSel ? catSel.id : 'fCat', 'fPot']);
+    bindAuto('rName', ['rCat', 'rPot']);
+  } catch (e) {}
+
+  /* ---------- 2. สรุปข้อมูล ---------- */
+  function txList(s) {
+    var a = s.tx || s.txs || s.transactions || s.entries || s.items || [];
+    return Array.isArray(a) ? a : [];
+  }
+  function kind(t) {
+    var k = String(t.type || t.kind || '').toLowerCase();
+    if (/transfer|tr|โอน/.test(k)) return 'tr';
+    if (/^in|income|รับ/.test(k)) return 'in';
+    if (/^out|exp|จ่าย/.test(k)) return 'out';
+    return Number(t.amount) < 0 ? 'out' : 'in';
+  }
+  function collect() {
+    var s = getState(), now = new Date(), y = now.getFullYear(), m = now.getMonth();
+    var inc = 0, out = 0, cats = {}, bal = {}, n = 0;
+    var pots = Array.isArray(s.pots) ? s.pots : [];
+    var pname = {};
+    pots.forEach(function (p) { pname[p.id != null ? p.id : p.name] = p.name || p.id; });
+    txList(s).forEach(function (t) {
+      var amt = Math.abs(Number(t.amount != null ? t.amount : t.amt) || 0);
+      var k = kind(t), pid = t.pot != null ? t.pot : t.potId;
+      var pn = pname[pid] || pid;
+      if (pn != null) {
+        if (k === 'in') bal[pn] = (bal[pn] || 0) + amt;
+        else if (k === 'out') bal[pn] = (bal[pn] || 0) - amt;
+      }
+      var d = new Date(t.date || t.d || t.ts);
+      if (isNaN(d) || d.getFullYear() !== y || d.getMonth() !== m) return;
+      n++;
+      if (k === 'in') inc += amt;
+      else if (k === 'out') {
+        out += amt;
+        var c = t.cat || t.category || 'อื่นๆ';
+        cats[c] = (cats[c] || 0) + amt;
+      }
+    });
+    pots.forEach(function (p) {
+      var nm = p.name || p.id;
+      if (typeof p.balance === 'number') bal[nm] = p.balance;
+      else if (typeof p.amount === 'number') bal[nm] = p.amount;
+    });
+    var sorted = Object.keys(cats).map(function (k) { return [k, cats[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+    return { inc: inc, out: out, cats: sorted, bal: bal, n: n };
+  }
+  function summaryText(d) {
+    var now = new Date();
+    var L = ['เดือน ' + (now.getMonth() + 1) + '/' + now.getFullYear(),
+      'รายรับรวม: ' + fmt(d.inc) + ' บาท', 'รายจ่ายรวม: ' + fmt(d.out) + ' บาท',
+      'รายจ่ายแยกหมวด:'];
+    d.cats.forEach(function (c) { L.push('- ' + c[0] + ': ' + fmt(c[1]) + ' บาท'); });
+    L.push('ยอดคงเหลือแต่ละกอง:');
+    Object.keys(d.bal).forEach(function (k) { L.push('- ' + k + ': ' + fmt(d.bal[k]) + ' บาท'); });
+    return L.join('\n');
+  }
+
+  /* ---------- 3. Smart Rule ออฟไลน์ ---------- */
+  function offline(d) {
+    if (!d.n || !d.cats.length) return 'ยังไม่มีรายจ่ายของเดือนนี้ให้วิเคราะห์ ลองบันทึกรายการก่อนแล้วกดวิเคราะห์อีกครั้ง';
+    var top = d.cats[0], pct = d.out ? Math.round(top[1] / d.out * 100) : 0;
+    var lo = Math.round(top[1] * 0.15), hi = Math.round(top[1] * 0.2);
+    var keys = Object.keys(d.bal), emg = null, sav = null;
+    keys.forEach(function (k) {
+      if (/ฉุกเฉิน|emergency/i.test(k)) emg = k;
+      else if (/ออม|saving/i.test(k)) sav = k;
+    });
+    var target = emg && (!sav || d.bal[emg] < d.out * 3) ? emg : (sav || emg);
+    var amt = fmt((lo + hi) / 2);
+    var tip = target
+      ? 'โอนเงินที่ลดได้ประมาณ **' + amt + ' บาท** เข้ากอง **' + target + '**' + (target === emg ? ' เพื่อสร้างเงินสำรองให้ครบอย่างน้อย 3 เดือน' : ' เพื่อสะสมเป้าหมาย')
+      : 'โอนเงินที่ลดได้ประมาณ **' + amt + ' บาท** ไปเก็บเป็นกองออม/ฉุกเฉิน (ลองสร้างกองใหม่ในหน้ากองเงิน)';
+    return '1. หมวดที่จ่ายหนักสุดคือ **' + top[0] + '** ' + fmt(top[1]) + ' บาท (' + pct + '% ของรายจ่าย)\n' +
+      '2. ควรลดลง 15-20% หรือประมาณ **' + fmt(lo) + '-' + fmt(hi) + ' บาท** ต่อเดือน\n' +
+      '3. ' + tip;
+  }
+
+  function render(txt) {
+    var h = esc(txt).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\r?\n/g, '<br>');
+    var r = $('ai-coach-result');
+    r.innerHTML = h;
+    r.classList.remove('hidden');
+  }
+
+  /* ---------- 4. ปุ่ม AI Coach ---------- */
+  var btn = $('btn-ai-coach');
+  if (!btn) return;
+  btn.addEventListener('click', async function () {
+    var load = $('ai-coach-loading'), res = $('ai-coach-result');
+    btn.disabled = true;
+    res.classList.add('hidden');
+    load.classList.remove('hidden');
+    var d, s = getState(), shown = false;
+    try {
+      d = collect();
+      var url = ($('sUrl') && $('sUrl').value.trim()) || s.sheetUrl || s.url ||
+        (typeof DEFAULT_SHEET_URL !== 'undefined' ? DEFAULT_SHEET_URL : '');
+      if (d.n && url) {
+        var ctl = new AbortController(), to = setTimeout(function () { ctl.abort(); }, 20000);
+        try {
+          var pin = ($('sPin') && $('sPin').value) || '';
+          var rsp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'ai_coach', pin: pin, summary: summaryText(d) }),
+            signal: ctl.signal
+          });
+          var j = await rsp.json();
+          if (j && j.ok === true && j.advice) { render(j.advice); shown = true; }
+        } finally { clearTimeout(to); }
+      }
+    } catch (e) { /* ใช้ fallback */ }
+    if (!shown) {
+      try { render(offline(d || collect())); } catch (e) { render('ไม่สามารถวิเคราะห์ข้อมูลได้ในขณะนี้'); }
+    }
+    load.classList.add('hidden');
+    btn.disabled = false;
+  });
+})();
+</script>
+<!-- AI_COACH_JS_END -->
 </body>
 </html>
