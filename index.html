@@ -85,7 +85,7 @@
       <div class="text-[11px] tracking-[0.2em] text-[#163A2B]/50 font-medium">STUDENT FOLIO / OVERVIEW</div>
       <h1 class="text-[28px] font-bold leading-tight mt-1">ภาพรวมการเงิน</h1>
     </div>
-    <button id="syncBadge" onclick="syncNow()" class="press flex items-center gap-1.5 bg-white rounded-full px-3 py-1.5 text-xs font-medium shadow-[0_4px_20px_rgba(22,58,43,0.04)] mt-1">
+    <button id="syncBadge" onclick="onSyncBadge()" class="press flex items-center gap-1.5 bg-white rounded-full px-3 py-1.5 text-xs font-medium shadow-[0_4px_20px_rgba(22,58,43,0.04)] mt-1">
       <span id="syncDot" class="w-2 h-2 rounded-full bg-gray-300"></span>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
       <span id="syncText">ออฟไลน์</span>
@@ -378,6 +378,9 @@ let activeTab = 'overview';
 let warned = {};
 let syncing = false;
 let lastSync = null;
+let sheetLoaded = false;
+let lastSyncErr = '';
+let lastSheetUrl = '';
 let undoIds = [];
 let undoTimer = null;
 
@@ -619,10 +622,18 @@ function renderTax(){
 }
 function renderSettings(){
   const ok = sheetUrl && sheetUrl.startsWith('http');
-  $('sheetStatus').textContent = ok ? 'เชื่อมต่อแล้ว' + (lastSync?' · ซิงก์ล่าสุด '+lastSync:'') : 'ยังไม่ได้ตั้งค่า';
+  let st = 'ยังไม่ได้ตั้งค่า', dot = '#cfd4cb', label = 'ออฟไลน์';
+  if(ok){
+    if(syncing){ st = 'กำลังเชื่อมต่อ…'; dot = '#C9A227'; label = 'กำลังซิงก์…'; }
+    else if(lastSyncErr){ st = 'ผิดพลาด: ' + lastSyncErr; dot = '#D9534F'; label = 'ซิงก์พลาด'; }
+    else if(!sheetPin){ st = 'รอใส่ PIN เพื่อโหลดข้อมูล'; dot = '#D9825B'; label = 'ใส่ PIN'; }
+    else if(sheetLoaded){ st = 'เชื่อมต่อแล้ว' + (lastSync ? ' · ซิงก์ล่าสุด ' + lastSync : ''); dot = '#6FA86B'; label = 'ซิงก์แล้ว'; }
+    else { st = 'แตะเพื่อโหลดข้อมูลจาก Sheet'; dot = '#D9825B'; label = 'รอโหลด'; }
+  }
+  $('sheetStatus').textContent = st;
   $('pinStatus').textContent = appPin ? 'เปิดใช้งานแล้ว · แตะเพื่อล็อก/เปลี่ยน PIN' : 'ตั้ง PIN 4 หลัก (เก็บในหน่วยความจำเท่านั้น)';
-  $('syncDot').style.background = ok ? '#6FA86B' : '#cfd4cb';
-  $('syncText').textContent = syncing ? 'กำลังซิงก์…' : ok ? 'ซิงก์แล้ว' : 'ออฟไลน์';
+  $('syncDot').style.background = dot;
+  $('syncText').textContent = label;
 }
 
 /* ============ Recurring Expenses ============ */
@@ -952,53 +963,130 @@ function openModal(html){ $('modalBody').innerHTML = html; $('modal').classList.
 function closeModal(){ $('modal').classList.remove('show'); }
 
 /* ============ Google Sheet ============ */
+function onSyncBadge(){
+  if(!sheetUrl || !sheetUrl.startsWith('http') || !sheetPin || !sheetLoaded){ openSheet(); return; }
+  syncNow(false);
+}
 function openSheet(){
+  const sheetLink = lastSheetUrl
+    ? `<a href="${esc(lastSheetUrl)}" target="_blank" rel="noopener" class="block text-center text-xs underline text-[#163A2B]/70 pt-1">เปิดดูไฟล์ Google Sheet ที่เชื่อมต่ออยู่ ›</a>`
+    : '';
+  const extraBtns = sheetLoaded
+    ? `<button onclick="syncNow(true)" class="press w-full py-3 rounded-2xl bg-[#DFEDC8] text-[#163A2B] font-semibold">บันทึกข้อมูลตอนนี้ขึ้น Sheet</button>`
+    : '';
   openModal(`<h3 class="text-lg font-semibold mb-1">เชื่อมต่อ Google Sheet</h3>
-    <p class="text-xs text-[#163A2B]/55 mb-4">วาง URL ของ Apps Script Web App และ PIN ของชีต</p>
+    <p class="text-xs text-[#163A2B]/55 mb-4">ใส่ PIN ของชีตเพื่อโหลดข้อมูลเก่าและเปิดใช้การบันทึกอัตโนมัติ</p>
     <div class="space-y-3">
       <div><label class="text-xs text-[#163A2B]/60 ml-1">Sheet API URL</label><input id="sUrl" class="field mt-1" placeholder="https://script.google.com/..." value="${esc(sheetUrl && sheetUrl.startsWith('http') ? sheetUrl : '')}"></div>
-      <div><label class="text-xs text-[#163A2B]/60 ml-1">PIN (ฝั่งชีต)</label><input id="sPin" type="password" class="field mt-1" value="${esc(sheetPin)}"></div>
-      <button onclick="unlock()" class="press w-full py-4 rounded-2xl text-white font-semibold" style="background:#163A2B">เชื่อมต่อและซิงก์</button>
+      <div><label class="text-xs text-[#163A2B]/60 ml-1">PIN (ฝั่งชีต)</label><input id="sPin" type="password" enterkeyhint="done" autocomplete="off" class="field mt-1" placeholder="กรอก MY_PIN จาก รหัส.gs" value="${esc(sheetPin)}"></div>
+      <div id="sheetErr" class="text-xs text-red-700 min-h-[1rem] px-1">${esc(lastSyncErr)}</div>
+      <button id="sheetConnectBtn" onclick="unlock()" class="press w-full py-4 rounded-2xl text-white font-semibold" style="background:#163A2B">${sheetLoaded ? 'โหลดข้อมูลล่าสุดจาก Sheet' : 'เชื่อมต่อและโหลดข้อมูล'}</button>
+      ${extraBtns}
+      ${sheetLink}
     </div>`);
 }
-function unlock(){
+async function unlock(){
   const url = ($('sUrl').value || '').trim();
-  const pin = $('sPin').value || '';
-  if(!url || !url.startsWith('http')){ toast('กรุณาใส่ URL ที่ขึ้นต้นด้วย http'); return; }
-  sheetUrl = url; sheetPin = pin;
-  closeModal(); toast('เชื่อมต่อแล้ว กำลังซิงก์…');
-  renderSettings(); syncNow();
+  const pin = ($('sPin').value || '').trim();
+  const errEl = $('sheetErr');
+  const btn = $('sheetConnectBtn');
+  if(!url || !url.startsWith('http')){ if(errEl) errEl.textContent = 'กรุณาใส่ URL ที่ขึ้นต้นด้วย http'; toast('กรุณาใส่ URL ที่ขึ้นต้นด้วย http'); return; }
+  if(!pin){ if(errEl) errEl.textContent = 'กรุณากรอก PIN ของชีตก่อน'; toast('กรุณากรอก PIN ก่อน'); return; }
+  sheetUrl = url; sheetPin = pin; lastSyncErr = '';
+  if(errEl) errEl.textContent = '';
+  if(btn){ btn.disabled = true; btn.textContent = 'กำลังโหลดข้อมูล…'; }
+  const ok = await loadFromSheet();
+  if(ok){
+    closeModal();
+  } else {
+    if(errEl) errEl.textContent = lastSyncErr || 'เชื่อมต่อไม่สำเร็จ';
+    if(btn){ btn.disabled = false; btn.textContent = sheetLoaded ? 'โหลดข้อมูลล่าสุดจาก Sheet' : 'เชื่อมต่อและโหลดข้อมูล'; }
+  }
+}
+async function parseSheetJson(res){
+  const txt = await res.text();
+  try { return JSON.parse(txt); }
+  catch(_) { throw new Error('เซิร์ฟเวอร์ตอบกลับไม่ใช่ JSON (เช็กสิทธิ์ Deploy เป็น Me และ Anyone)'); }
+}
+async function loadFromSheet(){
+  if(!sheetUrl || !sheetUrl.startsWith('http')){ toast('ยังไม่ได้ตั้งค่า Google Sheet'); return false; }
+  if(!sheetPin){ toast('กรุณาใส่ PIN ก่อน'); return false; }
+  if(syncing) return false;
+  syncing = true; lastSyncErr = ''; renderSettings();
+  try{
+    const sep = sheetUrl.includes('?') ? '&' : '?';
+    const res = await fetch(sheetUrl + sep + 'pin=' + encodeURIComponent(sheetPin));
+    const j = await parseSheetJson(res);
+    if(!j || j.ok !== true) throw new Error((j && j.error) ? j.error : 'โหลดข้อมูลไม่สำเร็จ');
+    if(j.sheetUrl) lastSheetUrl = j.sheetUrl;
+    if(j.data && Array.isArray(j.data.pots) && j.data.pots.length){
+      const d = j.data;
+      state = {
+        pots: d.pots,
+        tx: Array.isArray(d.tx) ? d.tx : [],
+        transfers: Array.isArray(d.transfers) ? d.transfers : [],
+        goal: d.goal || {name:'เงินสำรองฉุกเฉิน', target:10000, potId:d.pots[d.pots.length-1].id},
+        taxMode: !!d.taxMode,
+        learn: d.learn || {},
+        recurring: Array.isArray(d.recurring) ? d.recurring : []
+      };
+      if(!potById(state.goal.potId)) state.goal.potId = state.pots[state.pots.length-1].id;
+      warned = {}; hideUndo();
+      toast('โหลดข้อมูลจาก Sheet แล้ว ✓');
+    } else {
+      toast('เชื่อมต่อสำเร็จ (ยังไม่มีข้อมูลในแท็บ AppData)');
+    }
+    sheetLoaded = true;
+    const dNow = new Date();
+    lastSync = String(dNow.getHours()).padStart(2,'0')+':'+String(dNow.getMinutes()).padStart(2,'0');
+    renderAll();
+    return true;
+  }catch(e){
+    lastSyncErr = (e && e.message) ? e.message : 'เชื่อมต่อไม่สำเร็จ';
+    sheetLoaded = false;
+    toast('โหลดไม่สำเร็จ: ' + lastSyncErr);
+    return false;
+  } finally {
+    syncing = false; renderSettings();
+  }
 }
 function buildRows(){
-  const rows = [['วันที่','ประเภท','รายการ','กอง','จำนวนเงิน','ID']];
+  const rows = [];
   [...state.tx].sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>{
     const p = potById(t.potId);
-    rows.push([t.date, typeLabel(t.type), t.note||'', p?p.name:'แบ่งตามสัดส่วน', (isIncome(t)?1:-1)*t.amount, t.id]);
+    const cat = t.recId ? 'รายจ่ายประจำ' : 'ทั่วไป';
+    rows.push([t.date, typeLabel(t.type), cat, p?p.name:'แบ่งตามสัดส่วน', (isIncome(t)?1:-1)*t.amount, t.note||'']);
   });
   return rows;
 }
-async function syncNow(){
+async function syncNow(closeOnOk){
   if(!sheetUrl || !sheetUrl.startsWith('http')){ toast('ยังไม่ได้ตั้งค่า Google Sheet'); if(activeTab!=='more') switchTab('more'); return; }
+  if(!sheetPin || !sheetLoaded){ toast('กรุณาใส่ PIN และโหลดข้อมูลจาก Sheet ก่อนบันทึก'); openSheet(); return; }
   if(syncing) return;
-  syncing = true; renderSettings();
+  syncing = true; lastSyncErr = ''; renderSettings();
   try{
     const res = await fetch(sheetUrl, {
       method:'POST',
       headers:{'Content-Type':'text/plain;charset=utf-8'},
       body: JSON.stringify({pin:sheetPin, data:state, tableRows:buildRows()})
     });
-    let ok = res.ok;
-    try{ const j = await res.json(); if(j && j.ok===false) ok=false; }catch(e){}
-    if(!ok) throw new Error('bad');
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const j = await parseSheetJson(res);
+    if(!j || j.ok !== true) throw new Error((j && j.error) ? j.error : 'บันทึกไม่สำเร็จ');
+    if(j.sheetUrl) lastSheetUrl = j.sheetUrl;
     const d = new Date(); lastSync = String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-    toast('ซิงก์ขึ้น Cloud สำเร็จ ☁️');
-  }catch(e){ toast('ซิงก์ไม่สำเร็จ ลองใหม่อีกครั้ง'); }
+    toast('ซิงก์ขึ้น Sheet สำเร็จ ☁️');
+    if(closeOnOk) closeModal();
+  }catch(e){
+    lastSyncErr = (e && e.message) ? e.message : 'ซิงก์ไม่สำเร็จ';
+    toast('ซิงก์ไม่สำเร็จ: ' + lastSyncErr);
+  }
   syncing = false; renderSettings();
 }
 let syncTimer=null;
 function autoSync(){
-  if(!sheetUrl || !sheetUrl.startsWith('http')) return;
-  clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 2500);
+  if(!sheetUrl || !sheetUrl.startsWith('http') || !sheetPin || !sheetLoaded) return;
+  clearTimeout(syncTimer); syncTimer = setTimeout(()=>syncNow(false), 1800);
 }
 
 /* ============ Export / Import / Clear ============ */
@@ -1106,6 +1194,7 @@ if(window.visualViewport){
 $('fDate').value = todayStr();
 renderAll();
 switchTab('overview');
+if(sheetUrl && sheetUrl.startsWith('http') && !sheetPin){ setTimeout(()=>openSheet(), 300); }
 </script>
 
 <!-- AI_COACH_JS_START -->
@@ -1261,10 +1350,10 @@ switchTab('overview');
       d = collect();
       var url = ($('sUrl') && $('sUrl').value.trim()) || s.sheetUrl || s.url ||
         (typeof DEFAULT_SHEET_URL !== 'undefined' ? DEFAULT_SHEET_URL : '');
-      if (d.n && url) {
+      if (false && d.n && url) { // ปิดไว้ชั่วคราวจนกว่าจะเพิ่ม action 'ai_coach' ใน รหัส.gs
         var ctl = new AbortController(), to = setTimeout(function () { ctl.abort(); }, 20000);
         try {
-          var pin = ($('sPin') && $('sPin').value) || '';
+          var pin = ($('sPin') && $('sPin').value) || (typeof sheetPin !== 'undefined' ? sheetPin : '');
           var rsp = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
