@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>สมุดเงินนักศึกษา</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -42,6 +41,10 @@
   .pin-dot.f{background:#DFEDC8}
   .key{width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.08);font-size:24px;font-weight:500}
   ::-webkit-scrollbar{display:none}
+  .wk-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:pointer}
+  .wk-bar{width:100%;max-width:28px;border-radius:10px;transition:height .5s ease,background .3s ease}
+  .wk-amt{font-size:10px;line-height:1;margin-bottom:5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .pill{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:600}
 </style>
 </head>
 <body class="min-h-screen pb-32">
@@ -132,12 +135,15 @@
       <h2 class="font-semibold">กองเงิน</h2>
       <button onclick="switchTab('pots')" class="text-xs text-[#163A2B]/60 press">จัดการ ›</button>
     </div>
-    <div class="rounded-2xl p-4 flex items-center justify-between mb-4" style="background:#DFEDC8">
-      <div>
+    <div class="rounded-2xl p-4 flex items-center justify-between gap-3 mb-4" style="background:#DFEDC8">
+      <div class="min-w-0">
         <div class="text-xs text-[#163A2B]/70">งบกินต่อวัน</div>
         <div class="text-[11px] text-[#163A2B]/60 mt-0.5">เหลืออีก <span id="daysLeft" class="tabular-nums">0</span> วันในเดือนนี้</div>
       </div>
-      <div class="text-2xl font-bold tabular-nums" id="dailyBudget">฿0</div>
+      <div class="flex flex-col items-end gap-1.5 flex-shrink-0">
+        <div class="text-2xl font-bold tabular-nums leading-none" id="dailyBudget">฿0</div>
+        <span id="dailyBadge" class="pill whitespace-nowrap" style="background:#F5FAEA;color:#163A2B">ตามแผน</span>
+      </div>
     </div>
     <div id="potsOverview" class="space-y-3"></div>
   </div>
@@ -148,7 +154,8 @@
       <h2 class="font-semibold">สัปดาห์นี้</h2>
       <div class="text-right"><div class="text-[11px] text-[#163A2B]/50">รายจ่ายจริง จ.–อา.</div><div id="weekTotal" class="font-bold text-lg tabular-nums">฿0</div></div>
     </div>
-    <div class="h-40 mt-3"><canvas id="weekChart"></canvas></div>
+    <div id="weekBars" class="flex items-end gap-2 mt-4" style="height:136px"></div>
+    <div class="text-[10px] text-[#163A2B]/40 text-center mt-2">แตะแท่งเพื่อดูยอดของวันนั้น</div>
   </div>
 
   <!-- Goal -->
@@ -404,6 +411,14 @@ function renderPotsOverview(){
   const base = foodPot ? Math.max(0,potBalance(foodPot)) : 0;
   $('daysLeft').textContent = dl;
   $('dailyBudget').textContent = fmt(base/dl);
+  // Pill badge: compare today's actual spending with today's planned budget
+  const todaySpent = foodPot ? state.tx.filter(x=>x.type==='expense' && x.potId===foodPot.id && x.date===todayStr()).reduce((a,b)=>a+b.amount,0) : 0;
+  const plannedToday = (base + todaySpent) / dl;
+  const over = todaySpent > plannedToday + 0.5 || (foodPot && potBalance(foodPot) < 0);
+  const badge = $('dailyBadge');
+  badge.textContent = over ? 'เกินงบ' : 'ตามแผน';
+  badge.style.background = over ? '#FFE3D1' : '#F5FAEA';
+  badge.style.color = over ? '#A4501F' : '#163A2B';
   $('potsOverview').innerHTML = state.pots.map(p=>{
     const inc = potIncomeTotal(p), sp = potSpent(p);
     const used = inc>0 ? Math.min(100, sp/inc*100) : 0;
@@ -417,24 +432,29 @@ function renderPotsOverview(){
     </div>`;
   }).join('');
 }
+function compactAmt(n){
+  if(n<=0) return '–';
+  if(n>=10000) return (n/1000).toFixed(0)+'k';
+  if(n>=1000) return (Math.round(n/100)/10).toString().replace(/\.0$/,'')+'k';
+  return Math.round(n).toString();
+}
 function renderWeek(){
   const {arr,todayIdx} = weekData();
   $('weekTotal').textContent = fmt(arr.reduce((a,b)=>a+b,0));
   const labels = ['จ.','อ.','พ.','พฤ.','ศ.','ส.','อา.'];
-  const colors = arr.map((_,i)=> i===todayIdx ? '#163A2B' : '#DFEDC8');
-  if(chart){ chart.data.datasets[0].data = arr; chart.data.datasets[0].backgroundColor = colors; chart.update(); return; }
-  chart = new Chart($('weekChart'), {
-    type:'bar',
-    data:{labels, datasets:[{data:arr, backgroundColor:colors, borderRadius:10, borderSkipped:false, maxBarThickness:28}]},
-    options:{
-      responsive:true, maintainAspectRatio:false,
-      plugins:{legend:{display:false}, tooltip:{backgroundColor:'#163A2B', padding:10, cornerRadius:12, displayColors:false, bodyFont:{family:'IBM Plex Sans Thai'}, callbacks:{label:c=>'฿'+Math.round(c.parsed.y).toLocaleString('th-TH')}}},
-      scales:{
-        x:{grid:{display:false}, border:{display:false}, ticks:{color:'#163A2B99', font:{family:'IBM Plex Sans Thai', size:11}}},
-        y:{display:false, beginAtZero:true}
-      }
-    }
-  });
+  const max = Math.max(...arr, 1);
+  const maxH = 84; // px for tallest bar
+  $('weekBars').innerHTML = arr.map((v,i)=>{
+    const isToday = i===todayIdx;
+    const h = v>0 ? Math.max(8, Math.round(v/max*maxH)) : 4;
+    const bg = isToday ? '#163A2B' : '#DFEDC8';
+    const amtColor = isToday ? '#163A2B' : '#163A2B99';
+    return `<div class="wk-col" onclick="toast('${labels[i]} ${isToday?'(วันนี้) ':''}ใช้จ่าย ${fmt(v)}')">
+      <div class="wk-amt" style="color:${amtColor};font-weight:${isToday?700:500};${v<=0?'opacity:.35':''}">${compactAmt(v)}</div>
+      <div class="wk-bar" style="height:${h}px;background:${bg};${v<=0&&!isToday?'opacity:.7':''}"></div>
+      <div class="text-[11px] mt-2" style="color:${isToday?'#163A2B':'#163A2B99'};font-weight:${isToday?700:400}">${labels[i]}</div>
+    </div>`;
+  }).join('');
 }
 function renderGoal(){
   const g = state.goal;
@@ -534,7 +554,6 @@ function switchTab(t){
     b.style.color = on ? '#fff' : '#163A2B99';
   });
   window.scrollTo({top:0,behavior:'smooth'});
-  if(t==='overview' && chart) setTimeout(()=>chart.resize(),50);
 }
 
 /* ============ Entry ============ */
