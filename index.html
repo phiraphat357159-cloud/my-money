@@ -210,7 +210,7 @@ async function unlock(){
  const pin=$('pinInput').value.trim(),url=$('urlInput').value.trim();
  const err=$('lockErr');err.classList.add('hidden');
  if(!pin){err.textContent='กรุณากรอกรหัส PIN';err.classList.remove('hidden');return}
- if(!url||url==='https://script.google.com/macros/s/AKfycbzZiqFNPr7ofx3eJ6SzH95-LUMPaxci0QfesM8lJW0ygCWSHbo5YxXiebYxy_ZuWOcG/exec'){err.textContent='กรุณาตั้งค่า Web App URL';err.classList.remove('hidden');$('urlBox').classList.remove('hidden');return}
+ if(!url||!url.startsWith('http')){err.textContent='กรุณาตั้งค่า Web App URL';err.classList.remove('hidden');$('urlBox').classList.remove('hidden');return}
  $('unlockBtn').disabled=true;$('unlockBtn').textContent='กำลังโหลด...';
  try{
   const res=await fetch(url+'?pin='+encodeURIComponent(pin));
