@@ -7,11 +7,13 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
 <style>
   *{-webkit-tap-highlight-color:transparent}
   html,body{background:#F5F5F0;font-family:'IBM Plex Sans Thai',system-ui,sans-serif;color:#163A2B}
   .tabular-nums{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+  body.pb-32{padding-top:env(safe-area-inset-top);padding-bottom:calc(8rem + env(safe-area-inset-bottom))}
+  .num{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums}
   .card{background:#fff;border-radius:1.5rem;box-shadow:0 4px 20px rgba(22,58,43,0.04)}
   .press{transition:transform .15s ease,opacity .15s ease}
   .press:active{transform:scale(.96)}
@@ -19,17 +21,18 @@
   .tab-view.active{display:block}
   @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   input,select{font-family:inherit}
-  .field{width:100%;background:#F5F5F0;border-radius:1rem;padding:.8rem 1rem;outline:none;border:1.5px solid transparent;font-size:15px;color:#163A2B}
+  .field{width:100%;background:#F5F5F0;border-radius:1rem;padding:.8rem 1rem;outline:none;border:1.5px solid transparent;font-size:16px;color:#163A2B}
   .field:focus{border-color:#163A2B;background:#fff}
   .seg-btn{flex:1;padding:.6rem .25rem;border-radius:.9rem;font-size:13px;font-weight:500;color:#5b6f64;transition:all .2s}
   .seg-btn.on{background:#163A2B;color:#fff}
-  .modal-bg{position:fixed;inset:0;background:rgba(22,58,43,.35);backdrop-filter:blur(4px);z-index:60;display:none;align-items:flex-end;justify-content:center}
+  .modal-bg{position:fixed;inset:0;background:rgba(22,58,43,.35);z-index:60;display:none;align-items:flex-end;justify-content:center}
   .modal-bg.show{display:flex}
-  .sheet{background:#fff;width:100%;max-width:480px;border-radius:2rem 2rem 0 0;padding:1.5rem;max-height:90vh;overflow:auto;animation:up .3s ease}
+  .sheet{background:#fff;width:100%;max-width:480px;border-radius:2rem 2rem 0 0;padding:1.5rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom));max-height:90vh;overflow:auto;animation:up .3s ease}
   @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
-  .toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-80px);background:#163A2B;color:#fff;padding:.7rem 1.1rem;border-radius:999px;font-size:13px;z-index:100;transition:transform .35s ease;max-width:90vw;box-shadow:0 8px 24px rgba(22,58,43,.25)}
+  .toast{position:fixed;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translateX(-50%) translateY(calc(-100px - env(safe-area-inset-top)));background:#163A2B;color:#fff;padding:.7rem 1.1rem;border-radius:999px;font-size:13px;z-index:100;transition:transform .35s ease;max-width:90vw;box-shadow:0 4px 12px rgba(22,58,43,.15)}
   .toast.show{transform:translateX(-50%) translateY(0)}
-  .undo-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(30px);opacity:0;pointer-events:none;background:#163A2B;color:#fff;padding:.55rem .6rem .55rem 1.1rem;border-radius:999px;font-size:13px;z-index:90;transition:transform .3s ease,opacity .3s ease;width:max-content;max-width:90vw;box-shadow:0 8px 24px rgba(22,58,43,.28);display:flex;align-items:center;gap:.75rem}
+  .undo-toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(30px);opacity:0;pointer-events:none;background:#163A2B;color:#fff;padding:.55rem .6rem .55rem 1.1rem;border-radius:999px;font-size:13px;z-index:90;transition:transform .3s ease,opacity .3s ease;width:max-content;max-width:90vw;box-shadow:0 4px 12px rgba(22,58,43,.16);display:flex;align-items:center;gap:.75rem}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
   .undo-toast.show{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto}
   .undo-toast button{background:#DFEDC8;color:#163A2B;font-weight:600;font-size:12px;padding:.4rem .9rem;border-radius:999px;white-space:nowrap}
   .switch{width:50px;height:30px;border-radius:99px;background:#d7dcd3;position:relative;transition:.25s;flex-shrink:0}
@@ -81,30 +84,30 @@
   </header>
 
   <!-- Hero -->
-  <div class="relative overflow-hidden rounded-3xl p-6 text-white" style="background:#163A2B;box-shadow:0 12px 32px rgba(22,58,43,.22)">
+  <div class="relative overflow-hidden rounded-3xl p-6 text-white" style="background:#163A2B;box-shadow:0 6px 16px rgba(22,58,43,.12)">
     <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/[0.06]"></div>
     <div class="absolute -right-2 top-16 w-32 h-32 rounded-full bg-white/[0.05]"></div>
     <div class="relative">
       <div class="text-sm text-white/70">เงินใช้ได้ตามแผน</div>
       <div class="flex items-baseline gap-1 mt-1">
         <span class="text-2xl text-[#DFEDC8]">฿</span>
-        <span id="heroAvail" class="text-[44px] font-bold leading-none tabular-nums">0</span>
+        <span id="heroAvail" class="num text-[44px] font-bold leading-none tabular-nums">0</span>
       </div>
       <div class="grid grid-cols-2 gap-3 mt-5">
         <div class="bg-white/10 rounded-2xl p-3">
           <div class="text-[11px] text-white/60">เงินสดจริง</div>
-          <div id="heroCash" class="text-lg font-semibold tabular-nums">฿0</div>
+          <div id="heroCash" class="num text-lg font-semibold tabular-nums">฿0</div>
         </div>
         <div class="bg-white/10 rounded-2xl p-3">
           <div class="text-[11px] text-white/60">กันไว้</div>
-          <div id="heroReserved" class="text-lg font-semibold tabular-nums">฿0</div>
+          <div id="heroReserved" class="num text-lg font-semibold tabular-nums">฿0</div>
         </div>
       </div>
       <div class="flex items-center justify-between mt-4 text-sm">
-        <div class="flex items-center gap-2"><span class="w-6 h-6 rounded-full bg-[#DFEDC8] text-[#163A2B] flex items-center justify-center text-xs">↓</span><span class="text-white/70">รายรับเดือนนี้</span><b id="heroIn" class="tabular-nums">฿0</b></div>
+        <div class="flex items-center gap-2"><span class="w-6 h-6 rounded-full bg-[#DFEDC8] text-[#163A2B] flex items-center justify-center text-xs">↓</span><span class="text-white/70">รายรับเดือนนี้</span><b id="heroIn" class="num tabular-nums">฿0</b></div>
       </div>
       <div class="flex items-center justify-between mt-2 text-sm">
-        <div class="flex items-center gap-2"><span class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-xs">↑</span><span class="text-white/70">รายจ่ายเดือนนี้</span><b id="heroOut" class="tabular-nums">฿0</b></div>
+        <div class="flex items-center gap-2"><span class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-xs">↑</span><span class="text-white/70">รายจ่ายเดือนนี้</span><b id="heroOut" class="num tabular-nums">฿0</b></div>
       </div>
     </div>
   </div>
@@ -145,7 +148,7 @@
         <div class="text-[11px] text-[#163A2B]/60 mt-0.5">เหลืออีก <span id="daysLeft" class="tabular-nums">0</span> วันในเดือนนี้</div>
       </div>
       <div class="flex flex-col items-end gap-1.5 flex-shrink-0">
-        <div class="text-2xl font-bold tabular-nums leading-none" id="dailyBudget">฿0</div>
+        <div class="num text-2xl font-bold tabular-nums leading-none" id="dailyBudget">฿0</div>
         <span id="dailyBadge" class="pill whitespace-nowrap" style="background:#F5FAEA;color:#163A2B">ตามแผน</span>
       </div>
     </div>
@@ -217,11 +220,12 @@
     <div class="mt-4 space-y-3">
       <div>
         <label class="text-xs text-[#163A2B]/60 ml-1">จำนวนเงิน (฿)</label>
-        <input id="fAmount" type="number" inputmode="decimal" min="0" placeholder="0" class="field tabular-nums text-2xl font-semibold mt-1">
+        <input id="fAmount" type="number" inputmode="decimal" min="0" placeholder="0" enterkeyhint="done" class="field num tabular-nums text-2xl font-semibold mt-1">
+        <div id="fChips" class="flex gap-2 mt-2 ml-1"></div>
       </div>
       <div>
         <label class="text-xs text-[#163A2B]/60 ml-1">รายการ</label>
-        <input id="fNote" type="text" placeholder="เช่น ข้าวมันไก่, ค่าวิน" class="field mt-1">
+        <input id="fNote" type="text" placeholder="เช่น ข้าวมันไก่, ค่าวิน" enterkeyhint="done" class="field mt-1">
       </div>
       <div>
         <div class="flex items-center justify-between ml-1">
@@ -236,7 +240,7 @@
         <input id="fDate" type="date" class="field mt-1">
       </div>
       <p id="splitHint" class="text-[11px] text-[#163A2B]/50 ml-1 hidden">รายรับจะถูกแบ่งเข้ากองต่างๆ ตามสัดส่วน % ที่ตั้งไว้</p>
-      <button onclick="saveEntry()" class="press w-full py-4 rounded-2xl text-white font-semibold" style="background:#163A2B">บันทึกรายการ</button>
+      <button id="saveBtn" onclick="saveEntry()" class="press w-full py-4 rounded-2xl text-white font-semibold" style="background:#163A2B">บันทึกรายการ</button>
     </div>
   </div>
 
@@ -313,7 +317,7 @@
 </div>
 
 <!-- Bottom Nav -->
-<nav class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 backdrop-blur-md bg-white/85 rounded-full px-2 py-2 flex gap-1 border border-white/60" style="box-shadow:0 10px 30px rgba(22,58,43,.14);width:min(92vw,400px)">
+<nav class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 backdrop-blur-md bg-white/85 rounded-full px-2 py-2 flex gap-1 border border-white/60" style="box-shadow:0 4px 14px rgba(22,58,43,.10);width:min(92vw,400px);bottom:calc(1.25rem + env(safe-area-inset-bottom))">
   <button class="nav-btn press flex-1 flex flex-col items-center py-1.5 rounded-full" data-tab="overview" onclick="switchTab('overview')">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg><span class="text-[11px] mt-0.5">ภาพรวม</span></button>
   <button class="nav-btn press flex-1 flex flex-col items-center py-1.5 rounded-full" data-tab="entry" onclick="switchTab('entry')">
@@ -451,8 +455,11 @@ function weekData(){
 
 /* ============ Render ============ */
 function renderAll(){
-  renderHero(); renderPotsOverview(); renderWeek(); renderGoal();
-  renderEntryForm(); renderTxList(); renderPotsManage(); renderRecurring(); renderTax(); renderSettings();
+  renderHero(); renderPotsOverview(); renderPotsManage();
+  cancelAnimationFrame(renderAll._raf);
+  renderAll._raf = requestAnimationFrame(()=>{
+    renderWeek(); renderGoal(); renderEntryForm(); renderTxList(); renderRecurring(); renderTax(); renderSettings();
+  });
 }
 function renderHero(){
   const t = totals();
@@ -484,7 +491,7 @@ function renderPotsOverview(){
     return `<div>
       <div class="flex items-center justify-between text-sm mb-1.5">
         <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${p.color}"></span><span class="font-medium">${esc(p.name)}</span>${warn?'<span class="text-[10px] px-1.5 py-0.5 rounded-full" style="background:#FFF3D6;color:#7a5a12">ใกล้หมด</span>':''}</div>
-        <span class="tabular-nums font-semibold">${fmt(potBalance(p))}</span>
+        <span class="num tabular-nums font-semibold">${fmt(potBalance(p))}</span>
       </div>
       <div class="bar"><div style="width:${used}%;background:${warn?'#D9825B':p.color}"></div></div>
     </div>`;
@@ -537,6 +544,14 @@ function renderEntryForm(){
   $('splitHint').classList.toggle('hidden', !(isInc && sel.value===''));
   document.querySelectorAll('#typeSeg .seg-btn').forEach(b=>b.classList.toggle('on', b.dataset.t===entryType));
   if(!$('fDate').value) $('fDate').value = todayStr();
+  renderChips();
+}
+function renderChips(){
+  const pid = $('fPot').value, cnt = {};
+  state.tx.forEach(t=>{ if(pid && t.potId===pid) cnt[t.amount] = (cnt[t.amount]||0)+1; });
+  const top = Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,3).map(Number);
+  [50,60,100].forEach(v=>{ if(top.length<3 && !top.includes(v)) top.push(v); });
+  $('fChips').innerHTML = top.map(v=>`<button type="button" onclick="$('fAmount').value=${v}" class="press num px-3 py-1.5 rounded-full text-xs font-semibold bg-[#F5F5F0]">฿${fmtN(v)}</button>`).join('');
 }
 function renderTxList(){
   const list = [...state.tx].sort((a,b)=> b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0,30);
@@ -544,15 +559,14 @@ function renderTxList(){
   if(!list.length){ $('txList').innerHTML = `<div class="card p-8 text-center text-sm text-[#163A2B]/50">ยังไม่มีรายการ<br>เริ่มจดรายการแรกได้เลย 🌱</div>`; return; }
   $('txList').innerHTML = list.map(t=>{
     const inc = isIncome(t); const p = potById(t.potId);
-    return `<div class="card px-4 py-3 flex items-center gap-3">
+    return `<div onclick="openTxEdit('${t.id}')" class="press card px-4 py-3 flex items-center gap-3 cursor-pointer">
       <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-lg flex-shrink-0" style="background:${inc?'#DFEDC8':'#F5F5F0'}">${inc?'↓':'↑'}</div>
       <div class="flex-1 min-w-0">
         <div class="font-medium text-sm truncate">${esc(t.note||typeLabel(t.type))}</div>
         <div class="text-[11px] text-[#163A2B]/50 truncate">${esc(typeLabel(t.type))} · ${p?esc(p.name):'แบ่งตามสัดส่วน'} · ${esc(t.date)}</div>
       </div>
       <div class="text-right">
-        <div class="font-semibold tabular-nums ${inc?'text-[#3f7a3a]':''}">${inc?'+':'-'}${fmt(t.amount)}</div>
-        <button onclick="delTx('${t.id}')" class="text-[11px] text-[#163A2B]/40">ลบ</button>
+        <div class="num font-semibold tabular-nums ${inc?'text-[#3f7a3a]':''}">${inc?'+':'-'}${fmt(t.amount)}</div>
       </div>
     </div>`;
   }).join('');
@@ -697,7 +711,8 @@ function switchTab(t){
     b.style.background = on ? '#163A2B' : 'transparent';
     b.style.color = on ? '#fff' : '#163A2B99';
   });
-  window.scrollTo({top:0,behavior:'smooth'});
+  const f = document.activeElement;
+  if(!(f && /^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName))) window.scrollTo({top:0,behavior:'smooth'});
 }
 
 /* ============ Entry ============ */
@@ -713,13 +728,21 @@ function openEntry(type, toSaving){
   switchTab('entry');
   setTimeout(()=>$('fAmount').focus(),250);
 }
+let quickLock = 0;
 function quick(name, amt){
-  entryType='expense'; $('fPot').value=''; renderEntryForm();
-  $('fAmount').value = amt || '';
-  $('fNote').value = name;
-  switchTab('entry');
-  if(name) autoPick(false);
-  setTimeout(()=>(amt?$('fNote'):$('fAmount')).focus(),250);
+  if(!amt){
+    entryType='expense'; $('fPot').value=''; renderEntryForm();
+    $('fAmount').value=''; $('fNote').value=name;
+    switchTab('entry'); setTimeout(()=>$('fAmount').focus(),250); return;
+  }
+  const now = Date.now(); if(now - quickLock < 500) return; quickLock = now;
+  if(!state.pots.length){ toast('กรุณาสร้างกองเงินก่อน'); return; }
+  const r = suggestPot(name); const potId = r ? r.id : state.pots[0].id;
+  const t = {id:uid(), type:'expense', amount:amt, note:name, potId, date:todayStr()};
+  state.tx.push(t); learn(name, potId);
+  renderAll();
+  showUndo(`จด ${name} ${fmt(amt)} → ${potById(potId).name} ✓`, [t.id]);
+  checkWarn(potId); autoSync();
 }
 function tokenize(s){
   s = (s||'').toLowerCase().trim();
@@ -764,7 +787,7 @@ function suggestPot(note){
 function autoPick(manual){
   const note = $('fNote').value;
   const r = suggestPot(note);
-  if(r){ $('fPot').value = r.id; $('fPotHint').textContent = '✨ แนะนำ: '+potById(r.id).name+' ('+r.how+')'; $('splitHint').classList.add('hidden'); }
+  if(r){ $('fPot').value = r.id; $('fPotHint').textContent = '✨ แนะนำ: '+potById(r.id).name+' ('+r.how+')'; $('splitHint').classList.add('hidden'); renderChips(); }
   else { $('fPotHint').textContent = manual ? 'ยังไม่แน่ใจ ลองพิมพ์ชื่อรายการเพิ่มเติม' : ''; }
 }
 function learn(note, potId){
@@ -787,9 +810,35 @@ function saveEntry(){
   if(entryType==='expense') checkWarn(potId);
   autoSync();
 }
+function openTxEdit(id){
+  const t = state.tx.find(x=>x.id===id); if(!t) return;
+  const inc = isIncome(t);
+  const o = (inc?`<option value="">แบ่งตามสัดส่วนอัตโนมัติ</option>`:'') + state.pots.map(p=>`<option value="${p.id}" ${p.id===t.potId?'selected':''}>${esc(p.name)}</option>`).join('');
+  openModal(`<h3 class="text-lg font-semibold">แก้ไขรายการ</h3><p class="text-xs text-[#163A2B]/55 mb-4">${esc(typeLabel(t.type))}</p>
+    <div class="space-y-3">
+      <div><label class="text-xs text-[#163A2B]/60 ml-1">จำนวนเงิน (฿)</label><input id="eAmt" type="number" inputmode="decimal" min="0" enterkeyhint="done" class="field num mt-1 text-xl font-semibold" value="${t.amount}"></div>
+      <div><label class="text-xs text-[#163A2B]/60 ml-1">รายการ</label><input id="eNote" enterkeyhint="done" class="field mt-1" value="${esc(t.note||'')}"></div>
+      <div><label class="text-xs text-[#163A2B]/60 ml-1">กองเงิน</label><select id="ePot" class="field mt-1">${o}</select></div>
+      <div><label class="text-xs text-[#163A2B]/60 ml-1">วันที่</label><input id="eDate" type="date" class="field mt-1" value="${esc(t.date)}"></div>
+      <button onclick="saveTxEdit('${id}')" class="press w-full py-4 rounded-2xl text-white font-semibold" style="background:#163A2B">บันทึกการแก้ไข</button>
+      <button onclick="delTx('${id}')" class="press w-full py-3 rounded-2xl text-white font-medium bg-red-700">ลบรายการนี้</button>
+    </div>`);
+}
+function saveTxEdit(id){
+  const t = state.tx.find(x=>x.id===id); if(!t) return;
+  const amount = parseFloat($('eAmt').value);
+  if(!(amount>0)){ toast('กรุณาใส่จำนวนเงิน'); return; }
+  t.amount = amount; t.note = $('eNote').value.trim();
+  t.potId = $('ePot').value || (isIncome(t) ? null : state.pots[0]?.id);
+  t.date = $('eDate').value || t.date;
+  if(t.potId && t.note) learn(t.note, t.potId);
+  closeModal(); toast('แก้ไขรายการแล้ว ✓'); renderAll();
+  if(t.type==='expense') checkWarn(t.potId);
+  autoSync();
+}
 function delTx(id){
   state.tx = state.tx.filter(t=>t.id!==id);
-  toast('ลบรายการแล้ว'); renderAll(); autoSync();
+  closeModal(); toast('ลบรายการแล้ว'); renderAll(); autoSync();
 }
 function checkWarn(potId){
   const p = potById(potId); if(!p) return;
@@ -897,7 +946,7 @@ function openSheet(){
   openModal(`<h3 class="text-lg font-semibold mb-1">เชื่อมต่อ Google Sheet</h3>
     <p class="text-xs text-[#163A2B]/55 mb-4">วาง URL ของ Apps Script Web App และ PIN ของชีต</p>
     <div class="space-y-3">
-      <div><label class="text-xs text-[#163A2B]/60 ml-1">Sheet API URL</label><input id="sUrl" class="field mt-1 text-sm" placeholder="https://script.google.com/..." value="${esc(sheetUrl && sheetUrl.startsWith('http') ? sheetUrl : '')}"></div>
+      <div><label class="text-xs text-[#163A2B]/60 ml-1">Sheet API URL</label><input id="sUrl" class="field mt-1" placeholder="https://script.google.com/..." value="${esc(sheetUrl && sheetUrl.startsWith('http') ? sheetUrl : '')}"></div>
       <div><label class="text-xs text-[#163A2B]/60 ml-1">PIN (ฝั่งชีต)</label><input id="sPin" type="password" class="field mt-1" value="${esc(sheetPin)}"></div>
       <button onclick="unlock()" class="press w-full py-4 rounded-2xl text-white font-semibold" style="background:#163A2B">เชื่อมต่อและซิงก์</button>
     </div>`);
@@ -1026,7 +1075,24 @@ function pinKey(k){
 /* ============ Init ============ */
 buildPad(); drawDots();
 $('fNote').addEventListener('input', ()=>{ if(entryType==='expense' && $('fNote').value.length>=2) autoPick(false); });
-$('fPot').addEventListener('change', ()=>{ $('splitHint').classList.toggle('hidden', !(entryType!=='expense' && $('fPot').value==='')); });
+$('fPot').addEventListener('change', ()=>{ $('splitHint').classList.toggle('hidden', !(entryType!=='expense' && $('fPot').value==='')); renderChips(); });
+if(window.visualViewport){
+  const vv = window.visualViewport;
+  const fitKb = ()=>{
+    const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    const open = kb > 80;
+    const sb = $('saveBtn');
+    if(sb){
+      sb.style.cssText = (open && activeTab==='entry')
+        ? `background:#163A2B;position:fixed;left:16px;right:16px;width:auto;bottom:${kb+12}px;z-index:70`
+        : 'background:#163A2B';
+    }
+    const nv = document.querySelector('nav');
+    if(nv) nv.style.display = open ? 'none' : '';
+  };
+  vv.addEventListener('resize', fitKb);
+  vv.addEventListener('scroll', fitKb);
+}
 $('fDate').value = todayStr();
 renderAll();
 switchTab('overview');
@@ -1097,9 +1163,9 @@ switchTab('overview');
   }
   function kind(t) {
     var k = String(t.type || t.kind || '').toLowerCase();
-    if (/transfer|tr|โอน/.test(k)) return 'tr';
     if (/^in|income|รับ/.test(k)) return 'in';
     if (/^out|exp|จ่าย/.test(k)) return 'out';
+    if (/transfer|^tr$|โอน/.test(k)) return 'tr';
     return Number(t.amount) < 0 ? 'out' : 'in';
   }
   function collect() {
@@ -1122,7 +1188,7 @@ switchTab('overview');
       if (k === 'in') inc += amt;
       else if (k === 'out') {
         out += amt;
-        var c = t.cat || t.category || 'อื่นๆ';
+        var c = pname[pid] || t.cat || t.category || 'อื่นๆ';
         cats[c] = (cats[c] || 0) + amt;
       }
     });
