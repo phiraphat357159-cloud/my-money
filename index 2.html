@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>ฟรีแลนซ์ บัญชี</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>body{font-family:'Sarabun',sans-serif;background:#f3f4f6}input,select,button{font-family:inherit}.tab-on{color:#059669;font-weight:700}.tab-on .ic{background:#d1fae5}</style>
+</head>
+<body class="text-gray-800">
+
+<!-- LOCK SCREEN -->
+<div id="lockScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-emerald-500 to-teal-700">
+<div class="bg-white rounded-3xl shadow-xl p-6 w-full max-w-sm space-y-4">
+<div class="text-center">
+<div class="text-5xl">💼</div>
+<h1 class="font-bold text-xl mt-2">ฟรีแลนซ์ บัญชี</h1>
+<p class="text-sm text-gray-500">กรอกรหัส PIN เพื่อเข้าใช้งาน</p></div>
+<input id="pinInput" type="password" inputmode="numeric" autocomplete="off" placeholder="รหัส PIN" class="w-full border-2 rounded-xl p-3 text-center text-2xl tracking-widest focus:border-emerald-500 outline-none">
+<div id="lockErr" class="text-sm text-rose-600 text-center hidden"></div>
+<button id="unlockBtn" onclick="unlock()" class="w-full bg-emerald-600 text-white font-bold rounded-xl py-3 active:scale-95">ปลดล็อกและโหลดข้อมูล</button>
+<div class="text-center">
+<button type="button" onclick="document.getElementById('urlBox').classList.toggle('hidden')" class="text-xs text-gray-400 underline">⚙️ ตั้งค่า Web App URL</button></div>
+<div id="urlBox" class="hidden space-y-1">
+<label class="text-xs text-gray-500">Web App URL</label>
+<input id="urlInput" type="url" class="w-full border rounded-lg p-2 text-xs" placeholder="https://script.google.com/macros/s/.../exec"></div>
+</div></div>
+
+<!-- APP -->
+<div id="appRoot" class="hidden pb-24">
+<header class="sticky top-0 z-20 bg-emerald-600 text-white px-4 py-2 shadow">
+<div class="flex justify-between items-center">
+<h1 class="font-bold text-lg">💼 ฟรีแลนซ์ บัญชี</h1>
+<button onclick="toggleModal(true)" class="bg-white/20 rounded-lg px-3 py-1 text-sm">Export/Import</button></div>
+<div class="flex items-center gap-2 mt-2 text-xs">
+<button id="cloudStatus" onclick="statusClick()" class="flex-1 text-left bg-white/20 rounded-lg px-2 py-1 truncate">☁️ เชื่อมต่อแล้ว</button>
+<button onclick="openSheet()" class="bg-white/20 rounded-lg px-2 py-1">📊 เปิด Sheet</button>
+<button onclick="lockApp()" class="bg-white/20 rounded-lg px-2 py-1">🔒 ล็อกแอป</button></div>
+</header>
+<main class="p-4 max-w-xl mx-auto">
+
+<section id="tab-dash" class="tab space-y-4">
+<div class="flex justify-between items-center">
+<h2 class="font-bold text-lg">ภาพรวม</h2>
+<select id="period" onchange="render()" class="border rounded-lg px-3 py-1 bg-white">
+<option value="month">เดือนนี้</option><option value="year">ทั้งปี</option>
+</select></div>
+<div class="grid grid-cols-2 gap-3" id="cards"></div>
+<div class="bg-orange-100 border border-orange-300 rounded-2xl p-4">
+<div class="text-sm text-orange-800">เงินที่ควรกันไว้จ่ายภาษี (สะสม)</div>
+<div class="text-2xl font-bold text-orange-700" id="taxBanner">0.00 บาท</div>
+<div class="text-xs text-orange-700 mt-1" id="taxHint"></div></div>
+<div class="bg-white rounded-2xl p-4 shadow-sm">
+<h3 class="font-semibold mb-2">สัดส่วนรายจ่าย</h3>
+<div class="h-56"><canvas id="pie"></canvas></div>
+<div id="pieEmpty" class="text-center text-gray-400 hidden py-8">ยังไม่มีรายจ่ายในช่วงนี้</div></div>
+<div class="bg-white rounded-2xl p-4 shadow-sm">
+<h3 class="font-semibold mb-2">หมวดหมู่รายจ่ายยอดฮิต</h3>
+<div class="h-56"><canvas id="bar"></canvas></div></div>
+</section>
+
+<section id="tab-tx" class="tab space-y-4 hidden">
+<form id="txForm" class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+<h2 class="font-bold text-lg">จดบันทึกรายการ</h2>
+<div class="grid grid-cols-3 gap-2" id="typeBtns"></div>
+<div class="grid grid-cols-2 gap-2">
+<input type="date" id="fDate" required class="border rounded-lg p-2">
+<input type="number" id="fAmount" required min="0.01" step="0.01" placeholder="จำนวนเงิน" inputmode="decimal" class="border rounded-lg p-2"></div>
+<div class="grid grid-cols-2 gap-2">
+<div><input id="fCat" list="catList" required placeholder="หมวดหมู่" class="border rounded-lg p-2 w-full"><datalist id="catList"></datalist></div>
+<select id="fBucket" class="border rounded-lg p-2"></select></div>
+<input id="fNote" placeholder="หมายเหตุ" class="border rounded-lg p-2 w-full">
+<div class="text-xs text-gray-500" id="fHint"></div>
+<button class="w-full bg-emerald-600 text-white font-bold rounded-xl py-3 active:scale-95">+ บันทึกรายการ</button>
+</form>
+<div class="bg-white rounded-2xl p-4 shadow-sm">
+<div class="flex gap-2 mb-3" id="filters"></div>
+<div id="txList" class="divide-y"></div></div>
+</section>
+
+<section id="tab-bucket" class="tab space-y-4 hidden">
+<h2 class="font-bold text-lg">กองเงิน</h2>
+<div class="bg-emerald-600 text-white rounded-2xl p-4">
+<div class="text-sm opacity-80">ยอดรวมทุกกอง</div>
+<div class="text-3xl font-bold" id="bTotal">0.00</div></div>
+<div class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+<div class="flex justify-between items-center"><h3 class="font-semibold">สัดส่วนแบ่งเงินรายรับ (%)</h3>
+<span id="pctSum" class="text-sm font-bold"></span></div>
+<div id="pctInputs" class="space-y-2"></div>
+<button onclick="savePct()" class="w-full bg-emerald-600 text-white rounded-xl py-2 font-semibold">บันทึกสัดส่วน</button>
+<p class="text-xs text-gray-500">เมื่อบันทึกรายรับธุรกิจ ระบบจะแบ่งเงินเข้าทุกกองตามสัดส่วนนี้อัตโนมัติ ส่วนรายจ่ายจะหักจากกองที่เลือก</p></div>
+<div id="bCards" class="grid grid-cols-2 gap-3"></div>
+</section>
+
+<section id="tab-tax" class="tab space-y-4 hidden">
+<h2 class="font-bold text-lg">ภาษีไทย</h2>
+<div class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+<div class="grid grid-cols-2 gap-2">
+<button id="tPnd90" onclick="setTax('pnd90')" class="rounded-lg py-2 border font-semibold">ภ.ง.ด.90 (ทั้งปี)</button>
+<button id="tPnd94" onclick="setTax('pnd94')" class="rounded-lg py-2 border font-semibold">ภ.ง.ด.94 (ม.ค.-มิ.ย.)</button></div>
+<label class="text-sm text-gray-600">ปี (พ.ศ.)</label>
+<select id="taxYear" onchange="renderTax()" class="border rounded-lg p-2 w-full"></select>
+<label class="text-sm text-gray-600">ประเภทอาชีพ / เงินได้</label>
+<select id="jobType" onchange="setJob()" class="border rounded-lg p-2 w-full">
+<option value="40_8">ค้าขาย 40(8) – หักเหมา 60%</option>
+<option value="40_2">ฟรีแลนซ์ 40(2) – หักเหมา 50% ไม่เกิน 100,000</option>
+<option value="40_6">วิชาชีพอิสระ 40(6) – หักเหมา 30%</option></select></div>
+<div class="bg-white rounded-2xl p-4 shadow-sm space-y-2">
+<h3 class="font-semibold">ค่าลดหย่อน (แก้ไขได้)</h3>
+<div id="allowInputs" class="space-y-2"></div></div>
+<div id="taxResult" class="space-y-3"></div>
+<div class="bg-yellow-50 border border-yellow-300 rounded-xl p-3 text-xs text-yellow-800">⚠️ เป็นการประมาณการเบื้องต้นเท่านั้น ไม่ใช่คำปรึกษาทางภาษี กรุณาตรวจสอบกับกรมสรรพากรหรือผู้เชี่ยวชาญก่อนยื่นจริง</div>
+</section>
+</main>
+
+<nav class="fixed bottom-0 inset-x-0 bg-white border-t z-30 grid grid-cols-4 text-xs text-gray-500" id="nav">
+<button data-t="dash" class="py-2"><div class="ic mx-auto w-12 rounded-full text-xl">📊</div>ภาพรวม</button>
+<button data-t="tx" class="py-2"><div class="ic mx-auto w-12 rounded-full text-xl">✍️</div>จดบันทึก</button>
+<button data-t="bucket" class="py-2"><div class="ic mx-auto w-12 rounded-full text-xl">🪣</div>กองเงิน</button>
+<button data-t="tax" class="py-2"><div class="ic mx-auto w-12 rounded-full text-xl">🧾</div>ภาษี</button>
+</nav>
+
+<div id="modal" class="fixed inset-0 bg-black/50 z-40 hidden items-end sm:items-center justify-center">
+<div class="bg-white rounded-t-3xl sm:rounded-2xl p-5 w-full max-w-md space-y-3">
+<h3 class="font-bold text-lg">สำรอง / นำเข้าข้อมูล</h3>
+<button onclick="exportJSON()" class="w-full bg-emerald-600 text-white rounded-xl py-2">⬇️ Export JSON</button>
+<label class="block w-full text-center bg-blue-600 text-white rounded-xl py-2 cursor-pointer">⬆️ Import JSON
+<input type="file" accept=".json,application/json" class="hidden" onchange="importJSON(event)"></label>
+<button onclick="resetSample()" class="w-full bg-amber-500 text-white rounded-xl py-2">↺ รีเซ็ตเป็นข้อมูลตัวอย่าง</button>
+<button onclick="clearAll()" class="w-full bg-red-500 text-white rounded-xl py-2">🗑️ ล้างข้อมูลทดสอบทั้งหมด</button>
+<button onclick="toggleModal(false)" class="w-full border rounded-xl py-2">ปิด</button></div></div>
+</div>
+
+<script>
+const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbzZiqFNPr7ofx3eJ6SzH95-LUMPaxci0QfesM8lJW0ygCWSHbo5YxXiebYxy_ZuWOcG/exec";
+const $=id=>document.getElementById(id);
+const fmt=n=>(+n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const TYPES={income_biz:{n:'รายรับธุรกิจ',c:'emerald'},expense_biz:{n:'รายจ่ายธุรกิจ',c:'rose'},expense_personal:{n:'รายจ่ายส่วนตัว',c:'amber'}};
+const CATS={income_biz:['ขายของ','ค่าจ้าง','ค่าบริการ','อื่นๆ'],expense_biz:['ค่าวัตถุดิบ','เดินทาง','โฆษณา','อุปกรณ์','ค่าเช่า','อื่นๆ'],expense_personal:['อาหาร','ที่พัก','เดินทาง','สุขภาพ','บันเทิง','อื่นๆ']};
+const ALLOW=[['personal','ส่วนตัว'],['social_security','ประกันสังคม'],['life_health_ins','ประกันชีวิต/สุขภาพ'],['funds','กองทุน (SSF/RMF/ประกันบำนาญ)'],['others','อื่นๆ']];
+const BRACKETS=[[150000,0],[300000,.05],[500000,.10],[750000,.15],[1000000,.20],[2000000,.25],[5000000,.30],[Infinity,.35]];
+let state,curType='income_biz',filter='all',charts={};
+let currentPin='',sheetUrl=DEFAULT_SHEET_URL,openUrl='',saveStatus='ok',saveTimer=null,saving=false,pendingSave=false;
+
+$('urlInput').value=DEFAULT_SHEET_URL;
+$('pinInput').addEventListener('keydown',e=>{if(e.key==='Enter')unlock()});
+
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function sample(){
+ const y=new Date().getFullYear(),m=String(new Date().getMonth()+1).padStart(2,'0');
+ const b=[{id:'tax',name:'กองภาษี',percentage:10,balance:0},{id:'biz_rolling',name:'กองหมุนเวียนธุรกิจ',percentage:30,balance:0},{id:'personal',name:'กองใช้จ่ายส่วนตัว',percentage:40,balance:0},{id:'savings',name:'กองสำรองฉุกเฉิน/ออม',percentage:20,balance:0}];
+ const s={settings:{jobType:'40_2',taxType:'pnd90'},buckets:b,allowances:{personal:60000,social_security:0,life_health_ins:0,funds:0,others:0},transactions:[]};
+ [['01','income_biz','ค่าจ้าง',30000,'ลูกค้า A ออกแบบโลโก้',null],['03','income_biz','ขายของ',12000,'ขายของออนไลน์',null],['05','expense_biz','โฆษณา',2500,'ยิงแอด Facebook','biz_rolling'],['07','expense_personal','อาหาร',800,'ค่าอาหารสัปดาห์นี้','personal']].forEach((r,i)=>{
+  s.transactions.push({id:String(Date.now()+i),date:`${y}-${m}-${r[0]}`,type:r[1],category:r[2],bucketId:r[5],amount:r[3],note:r[4]});
+ });
+ s.transactions.forEach(t=>applyTx(s,t,1,true));
+ return s;
+}
+function applyTx(s,t,sign,auto){
+ if(t.type==='income_biz'){
+  if(t.split){t.split.forEach(p=>{const b=s.buckets.find(x=>x.id===p.id);if(b)b.balance+=sign*p.amt})}
+  else{const sp=s.buckets.map(b=>({id:b.id,amt:Math.round(t.amount*b.percentage)/100}));
+   const diff=Math.round((t.amount-sp.reduce((a,p)=>a+p.amt,0))*100)/100;
+   if(sp.length&&Math.abs(sum(s.buckets.map(b=>b.percentage))-100)<.001)sp[0].amt=Math.round((sp[0].amt+diff)*100)/100;
+   t.split=sp;sp.forEach(p=>{const b=s.buckets.find(x=>x.id===p.id);if(b)b.balance+=sign*p.amt})}
+ }else{const b=s.buckets.find(x=>x.id===t.bucketId);if(b)b.balance-=sign*t.amount}
+}
+const sum=a=>a.reduce((x,y)=>x+y,0);
+
+/* ===== Cloud ===== */
+function setStatus(s){
+ saveStatus=s;
+ const el=$('cloudStatus');
+ const map={ok:['☁️ เชื่อมต่อแล้ว','bg-white/20'],saving:['🔄 กำลังบันทึก...','bg-white/20'],saved:['✅ บันทึกลง Sheet แล้ว','bg-white/20'],error:['⚠️ บันทึกไม่สำเร็จ (แตะเพื่อลองใหม่)','bg-rose-500']};
+ el.textContent=map[s][0];
+ el.className='flex-1 text-left rounded-lg px-2 py-1 truncate '+map[s][1];
+}
+function statusClick(){if(saveStatus==='error')saveNow()}
+function tableRows(){
+ const bn=id=>(state.buckets.find(b=>b.id===id)||{}).name||'';
+ return [...state.transactions].sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id)).map(t=>[
+  t.date,TYPES[t.type]?TYPES[t.type].n:t.type,t.category,t.type==='income_biz'?'แบ่งตามกอง':bn(t.bucketId),Number(t.amount)||0,t.note||'']);
+}
+function save(){
+ setStatus('saving');
+ clearTimeout(saveTimer);
+ saveTimer=setTimeout(saveNow,300);
+}
+async function saveNow(){
+ clearTimeout(saveTimer);
+ if(saving){pendingSave=true;return}
+ saving=true;setStatus('saving');
+ try{
+  const res=await fetch(sheetUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({pin:currentPin,data:state,tableRows:tableRows()})});
+  const j=await res.json();
+  if(!j||!j.ok)throw new Error((j&&j.error)||'save failed');
+  if(j.sheetUrl)openUrl=j.sheetUrl;
+  saving=false;
+  if(pendingSave){pendingSave=false;return saveNow()}
+  setStatus('saved');
+ }catch(e){saving=false;pendingSave=false;setStatus('error')}
+}
+function openSheet(){
+ if(openUrl)window.open(openUrl,'_blank');
+ else alert('ยังไม่มีลิงก์ Sheet จากเซิร์ฟเวอร์');
+}
+async function unlock(){
+ const pin=$('pinInput').value.trim(),url=$('urlInput').value.trim();
+ const err=$('lockErr');err.classList.add('hidden');
+ if(!pin){err.textContent='กรุณากรอกรหัส PIN';err.classList.remove('hidden');return}
+ if(!url||url==='https://script.google.com/macros/s/AKfycbzZiqFNPr7ofx3eJ6SzH95-LUMPaxci0QfesM8lJW0ygCWSHbo5YxXiebYxy_ZuWOcG/exec'){err.textContent='กรุณาตั้งค่า Web App URL';err.classList.remove('hidden');$('urlBox').classList.remove('hidden');return}
+ $('unlockBtn').disabled=true;$('unlockBtn').textContent='กำลังโหลด...';
+ try{
+  const res=await fetch(url+'?pin='+encodeURIComponent(pin));
+  const j=await res.json();
+  if(!j.ok){err.textContent=j.error||'รหัส PIN ไม่ถูกต้อง';err.classList.remove('hidden');return}
+  sheetUrl=url;currentPin=pin;openUrl=j.sheetUrl||'';
+  const d=j.data;
+  if(d&&d.buckets&&d.transactions&&d.settings&&d.allowances){state=d;enterApp()}
+  else{state=sample();enterApp();save()}
+ }catch(e){err.textContent='เชื่อมต่อไม่สำเร็จ: ตรวจสอบ URL หรืออินเทอร์เน็ต';err.classList.remove('hidden')}
+ finally{$('unlockBtn').disabled=false;$('unlockBtn').textContent='ปลดล็อกและโหลดข้อมูล'}
+}
+function enterApp(){
+ $('lockScreen').classList.add('hidden');$('appRoot').classList.remove('hidden');
+ $('pinInput').value='';
+ setStatus('ok');
+ $('fDate').value=today();render();showTab('dash');
+}
+function lockApp(){
+ clearTimeout(saveTimer);
+ if(saveStatus==='saving'&&!confirm('กำลังบันทึกข้อมูลอยู่ ต้องการล็อกเลยหรือไม่?'))return;
+ state=null;currentPin='';openUrl='';
+ Object.values(charts).forEach(c=>c.destroy());charts={};
+ $('appRoot').classList.add('hidden');$('lockScreen').classList.remove('hidden');
+ toggleModal(false);
+}
+
+function periodTx(){
+ const now=new Date(),y=now.getFullYear(),m=now.getMonth()+1;
+ return state.transactions.filter(t=>{const[ty,tm]=t.date.split('-').map(Number);return $('period').value==='year'?ty===y:(ty===y&&tm===m)});
+}
+function calc(list){
+ const inc=sum(list.filter(t=>t.type==='income_biz').map(t=>t.amount));
+ const exb=sum(list.filter(t=>t.type==='expense_biz').map(t=>t.amount));
+ const exp=sum(list.filter(t=>t.type==='expense_personal').map(t=>t.amount));
+ return{inc,exb,exp,net:inc-exb};
+}
+function render(){if(!state)return;renderDash();renderForm();renderList();renderBuckets();renderTax()}
+
+function renderDash(){
+ const c=calc(periodTx()),total=sum(state.buckets.map(b=>b.balance));
+ const card=(l,v,cls='',big='')=>`<div class="bg-white rounded-2xl p-3 shadow-sm ${big}"><div class="text-xs text-gray-500">${l}</div><div class="${cls} ${big?'text-2xl font-bold':'text-lg font-semibold'}">฿${fmt(v)}</div></div>`;
+ $('cards').innerHTML=card('รายรับธุรกิจ',c.inc,'text-emerald-600')+card('ค่าใช้จ่ายธุรกิจ',c.exb,'text-rose-600')+
+  card('กำไรสุทธิธุรกิจ',c.net,c.net>=0?'text-emerald-700':'text-rose-700','col-span-2 border-2 border-emerald-200')+
+  card('ค่าใช้จ่ายส่วนตัว',c.exp,'text-amber-600')+card('เงินคงเหลือรวม',total,'text-blue-600');
+ const tb=state.buckets.find(b=>b.id==='tax');
+ $('taxBanner').textContent=fmt(tb?tb.balance:0)+' บาท';
+ $('taxHint').textContent='ยอดสะสมในกองภาษี (ตามที่ตั้งสัดส่วนไว้)';
+ drawChart('pie','doughnut',['ธุรกิจ','ส่วนตัว'],[c.exb,c.exp],['#f43f5e','#f59e0b']);
+ const empty=c.exb+c.exp===0;$('pieEmpty').classList.toggle('hidden',!empty);$('pie').parentElement.classList.toggle('hidden',empty);
+ const cats={};periodTx().filter(t=>t.type!=='income_biz').forEach(t=>cats[t.category]=(cats[t.category]||0)+t.amount);
+ const top=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,6);
+ drawChart('bar','bar',top.map(x=>x[0]),top.map(x=>x[1]),'#10b981');
+}
+function drawChart(id,type,labels,data,colors){
+ if(charts[id])charts[id].destroy();
+ if(typeof Chart==='undefined')return;
+ charts[id]=new Chart($(id),{type,data:{labels,datasets:[{data,backgroundColor:colors,borderRadius:6}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:type==='doughnut',position:'bottom'}},scales:type==='bar'?{y:{beginAtZero:true}}:{}}});
+}
+
+function renderForm(){
+ $('typeBtns').innerHTML=Object.entries(TYPES).map(([k,v])=>`<button type="button" onclick="setType('${k}')" class="rounded-lg py-2 text-sm border-2 font-semibold ${curType===k?`bg-${v.c}-500 text-white border-${v.c}-500`:'bg-white text-gray-600 border-gray-200'}">${v.n}</button>`).join('');
+ $('catList').innerHTML=CATS[curType].map(c=>`<option value="${c}">`).join('');
+ const isInc=curType==='income_biz';
+ const prev=$('fBucket').value;
+ $('fBucket').innerHTML=(isInc?'<option value="auto">แบ่งอัตโนมัติตาม %</option>':'')+state.buckets.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('');
+ if([...$('fBucket').options].some(o=>o.value===prev))$('fBucket').value=prev;
+ $('fHint').textContent=isInc?'รายรับจะถูกแบ่งเข้าทุกกองตามสัดส่วน % อัตโนมัติ':'ยอดจะถูกหักจากกองเงินที่เลือก';
+}
+function setType(t){curType=t;renderForm()}
+$('txForm').onsubmit=e=>{
+ e.preventDefault();
+ const amount=Math.round(parseFloat($('fAmount').value)*100)/100;
+ if(!(amount>0))return alert('กรุณากรอกจำนวนเงินให้ถูกต้อง');
+ const t={id:String(Date.now()),date:$('fDate').value,type:curType,category:$('fCat').value.trim(),bucketId:curType==='income_biz'?null:$('fBucket').value,amount,note:$('fNote').value.trim()};
+ if(curType==='income_biz'&&$('fBucket').value!=='auto'){t.split=state.buckets.map(b=>({id:b.id,amt:b.id===$('fBucket').value?amount:0}))}
+ state.transactions.push(t);applyTx(state,t,1);save();
+ $('fAmount').value='';$('fNote').value='';$('fCat').value='';
+ render();
+};
+function renderList(){
+ $('filters').innerHTML=[['all','ทั้งหมด'],['biz','ธุรกิจ'],['personal','ส่วนตัว']].map(([k,n])=>`<button onclick="filter='${k}';renderList()" class="flex-1 rounded-full py-1 text-sm border ${filter===k?'bg-emerald-600 text-white border-emerald-600':'bg-white text-gray-600'}">${n}</button>`).join('');
+ let l=[...state.transactions].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+ if(filter==='biz')l=l.filter(t=>t.type!=='expense_personal');
+ if(filter==='personal')l=l.filter(t=>t.type==='expense_personal');
+ $('txList').innerHTML=l.length?l.map(t=>{
+  const inc=t.type==='income_biz',bn=inc?'แบ่งตามกอง':(state.buckets.find(b=>b.id===t.bucketId)||{name:'-'}).name;
+  return`<div class="py-3 flex items-center gap-3"><div class="flex-1 min-w-0">
+  <div class="text-xs text-gray-400">${t.date} · ${TYPES[t.type].n}</div>
+  <div class="font-semibold truncate">${esc(t.category)} <span class="text-xs font-normal text-gray-500">(${esc(bn)})</span></div>
+  ${t.note?`<div class="text-xs text-gray-500 truncate">${esc(t.note)}</div>`:''}</div>
+  <div class="font-bold ${inc?'text-emerald-600':'text-rose-600'}">${inc?'+':'-'}${fmt(t.amount)}</div>
+  <button onclick="delTx('${t.id}')" class="text-lg p-1" aria-label="ลบ">🗑️</button></div>`}).join(''):'<div class="text-center text-gray-400 py-6">ยังไม่มีรายการ</div>';
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function delTx(id){
+ if(!confirm('ต้องการลบรายการนี้ใช่หรือไม่?'))return;
+ const i=state.transactions.findIndex(t=>t.id===id);if(i<0)return;
+ const t=state.transactions[i];applyTx(state,t,-1);state.transactions.splice(i,1);save();render();
+}
+
+function renderBuckets(){
+ $('bTotal').textContent='฿'+fmt(sum(state.buckets.map(b=>b.balance)));
+ $('pctInputs').innerHTML=state.buckets.map(b=>`<div class="flex items-center gap-2"><span class="flex-1 text-sm">${esc(b.name)}</span><input type="number" min="0" max="100" step="0.1" value="${b.percentage}" data-id="${b.id}" oninput="pctLive()" class="pct border rounded-lg p-1 w-20 text-right"><span>%</span></div>`).join('');
+ pctLive();
+ const colors=['orange','blue','amber','emerald'];
+ $('bCards').innerHTML=state.buckets.map((b,i)=>`<div class="bg-white rounded-2xl p-4 shadow-sm border-t-4 border-${colors[i%4]}-400"><div class="text-sm text-gray-500">${esc(b.name)}</div><div class="text-xl font-bold ${b.balance<0?'text-rose-600':''}">฿${fmt(b.balance)}</div><div class="text-xs text-gray-400">${b.percentage}% ของรายรับ</div></div>`).join('');
+}
+function pctLive(){
+ const s=[...document.querySelectorAll('.pct')].reduce((a,i)=>a+(+i.value||0),0);
+ $('pctSum').textContent='รวม '+Math.round(s*10)/10+'%';$('pctSum').className='text-sm font-bold '+(Math.abs(s-100)<.001?'text-emerald-600':'text-rose-600');
+}
+function savePct(){
+ const ins=[...document.querySelectorAll('.pct')];
+ const s=ins.reduce((a,i)=>a+(+i.value||0),0);
+ if(Math.abs(s-100)>.001)return alert('สัดส่วนรวมต้องเท่ากับ 100%');
+ ins.forEach(i=>{state.buckets.find(b=>b.id===i.dataset.id).percentage=+i.value||0});
+ save();render();alert('บันทึกสัดส่วนแล้ว');
+}
+
+function setTax(t){state.settings.taxType=t;state.allowances.personal=t==='pnd94'?30000:60000;save();renderTax()}
+function setJob(){state.settings.jobType=$('jobType').value;save();renderTax()}
+function setAllow(k,v){state.allowances[k]=Math.max(0,+v||0);save();renderTaxResult()}
+function renderTax(){
+ const yr=new Date().getFullYear();
+ const years=[...new Set([yr,...state.transactions.map(t=>+t.date.slice(0,4))])].sort((a,b)=>b-a);
+ const cur=$('taxYear').value||yr;
+ $('taxYear').innerHTML=years.map(y=>`<option value="${y}" ${y==cur?'selected':''}>${y+543}</option>`).join('');
+ $('jobType').value=state.settings.jobType;
+ const is94=state.settings.taxType==='pnd94';
+ $('tPnd90').className='rounded-lg py-2 border font-semibold '+(!is94?'bg-emerald-600 text-white':'bg-white');
+ $('tPnd94').className='rounded-lg py-2 border font-semibold '+(is94?'bg-emerald-600 text-white':'bg-white');
+ if(!document.activeElement||!document.activeElement.classList.contains('al'))
+ $('allowInputs').innerHTML=ALLOW.map(([k,n])=>`<div class="flex items-center gap-2"><span class="flex-1 text-sm">${n}</span><input type="number" min="0" inputmode="decimal" value="${state.allowances[k]}" onchange="setAllow('${k}',this.value)" class="al border rounded-lg p-1 w-32 text-right"></div>`).join('')+`<div class="text-xs text-gray-500">ค่าลดหย่อนส่วนตัวเริ่มต้น: ${is94?'30,000 (ครึ่งปี)':'60,000 (ทั้งปี)'}</div>`;
+ renderTaxResult();
+}
+function bracketTax(net){
+ let prev=0,rows=[],tax=0;
+ BRACKETS.forEach(([max,r])=>{
+  const part=Math.max(0,Math.min(net,max)-prev),t=part*r;
+  rows.push({from:prev,to:max,r,part,t});tax+=t;prev=max;
+ });
+ return{rows,tax};
+}
+function renderTaxResult(){
+ const yr=+$('taxYear').value||new Date().getFullYear(),is94=state.settings.taxType==='pnd94',job=state.settings.jobType;
+ const list=state.transactions.filter(t=>{const[y,m]=t.date.split('-').map(Number);return y===yr&&(!is94||m<=6)});
+ const inc=sum(list.filter(t=>t.type==='income_biz').map(t=>t.amount));
+ const exb=sum(list.filter(t=>t.type==='expense_biz').map(t=>t.amount));
+ const flat=job==='40_8'?inc*.6:job==='40_6'?inc*.3:Math.min(inc*.5,100000);
+ const allow=sum(Object.values(state.allowances).map(Number));
+ const calcOpt=ded=>{const net=Math.max(0,inc-ded-allow);return{ded,net,...bracketTax(net)}};
+ const A=calcOpt(flat),B=calcOpt(exb),best=A.tax<=B.tax?'A':'B';
+ const jobName={'40_8':'ค้าขาย 40(8) 60%','40_2':'ฟรีแลนซ์ 40(2) 50% ไม่เกิน 100,000','40_6':'วิชาชีพอิสระ 40(6) 30%'}[job];
+ const box=(k,title,o)=>`<div class="rounded-2xl p-3 border-2 ${best===k?'border-emerald-500 bg-emerald-50':'bg-white border-gray-200'}">
+  ${best===k?'<div class="text-xs text-emerald-700 font-bold mb-1">✅ แนะนำ (เสียภาษีน้อยกว่า)</div>':''}
+  <div class="font-semibold text-sm">${title}</div>
+  <div class="text-xs text-gray-500">หัก ฿${fmt(o.ded)}</div>
+  <div class="text-xs text-gray-500">เงินได้สุทธิ ฿${fmt(o.net)}</div>
+  <div class="text-lg font-bold text-orange-600">ภาษี ฿${fmt(o.tax)}</div></div>`;
+ const o=best==='A'?A:B;
+ $('taxResult').innerHTML=`
+ <div class="bg-white rounded-2xl p-4 shadow-sm space-y-1 text-sm">
+  <div class="font-semibold">${is94?'ภ.ง.ด.94 (ม.ค.-มิ.ย.)':'ภ.ง.ด.90 (ทั้งปี)'} ปี ${yr+543}</div>
+  <div class="flex justify-between"><span>เงินได้พึงประเมิน</span><b>฿${fmt(inc)}</b></div>
+  <div class="flex justify-between"><span>ค่าใช้จ่ายตามจริง (ที่จดไว้)</span><b>฿${fmt(exb)}</b></div>
+  <div class="flex justify-between"><span>ค่าลดหย่อนรวม</span><b>฿${fmt(allow)}</b></div></div>
+ <div class="grid grid-cols-2 gap-3">${box('A','หักเหมา<br><span class="font-normal text-xs">'+jobName+'</span>',A)}${box('B','หักตามจริง',B)}</div>
+ <div class="bg-orange-100 border border-orange-300 rounded-2xl p-4 text-center">
+  <div class="text-sm text-orange-800">ภาษีที่ต้องชำระโดยประมาณ (${best==='A'?'หักเหมา':'หักตามจริง'})</div>
+  <div class="text-3xl font-bold text-orange-700">฿${fmt(o.tax)}</div>
+  ${inc>0&&A.tax===B.tax?'<div class="text-xs mt-1">ทั้งสองวิธีเสียภาษีเท่ากัน</div>':`<div class="text-xs mt-1">ประหยัดกว่าอีกวิธี ฿${fmt(Math.abs(A.tax-B.tax))}</div>`}</div>
+ <div class="bg-white rounded-2xl p-4 shadow-sm overflow-x-auto">
+  <h3 class="font-semibold mb-2">ตารางขั้นบันไดภาษี (${best==='A'?'หักเหมา':'หักตามจริง'})</h3>
+  <table class="w-full text-xs"><thead><tr class="text-gray-500 border-b"><th class="text-left py-1">เงินได้สุทธิ</th><th>อัตรา</th><th class="text-right">ส่วนที่คำนวณ</th><th class="text-right">ภาษี</th></tr></thead><tbody>
+  ${o.rows.map(r=>`<tr class="border-b ${r.part>0?'bg-emerald-50 font-semibold':'text-gray-400'}"><td class="py-1">${r.to===Infinity?'> 5,000,000':fmt(r.from).replace('.00','')+' - '+fmt(r.to).replace('.00','')}</td><td class="text-center">${r.r*100}%</td><td class="text-right">${fmt(r.part)}</td><td class="text-right">${fmt(r.t)}</td></tr>`).join('')}
+  <tr class="font-bold"><td colspan="3" class="py-2">รวมภาษี</td><td class="text-right">${fmt(o.tax)}</td></tr></tbody></table></div>`;
+}
+
+function toggleModal(s){$('modal').classList.toggle('hidden',!s);$('modal').classList.toggle('flex',s)}
+function exportJSON(){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));
+ a.download='freelance_fin_'+today()+'.json';a.click();URL.revokeObjectURL(a.href);
+}
+function importJSON(e){
+ const f=e.target.files[0];if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{try{const d=JSON.parse(r.result);
+  if(!d.buckets||!d.transactions||!d.settings||!d.allowances)throw 0;
+  if(!confirm('การนำเข้าจะแทนที่ข้อมูลปัจจุบันทั้งหมด ต้องการดำเนินการต่อ?'))return;
+  state=d;save();toggleModal(false);render();alert('นำเข้าข้อมูลสำเร็จ กำลังซิงก์ขึ้น Google Sheet')}catch(x){alert('ไฟล์ไม่ถูกต้อง')}};
+ r.readAsText(f);e.target.value='';
+}
+function resetSample(){if(confirm('รีเซ็ตเป็นข้อมูลตัวอย่าง 4 รายการ?')){state=sample();save();toggleModal(false);render()}}
+function clearAll(){
+ if(!confirm('ล้างรายการทั้งหมดและตั้งยอดกองเงินเป็น 0?'))return;
+ state.transactions=[];state.buckets.forEach(b=>b.balance=0);save();toggleModal(false);render();
+}
+
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+function showTab(t){
+ document.querySelectorAll('.tab').forEach(s=>s.classList.add('hidden'));
+ $('tab-'+t).classList.remove('hidden');
+ document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('tab-on',b.dataset.t===t));
+ window.scrollTo(0,0);
+ if(t==='dash'&&state)renderDash();
+}
+</script>
+</body>
+</html>
